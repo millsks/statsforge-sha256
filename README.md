@@ -61,6 +61,7 @@ To see access being removed, edit `.dev/users.json` while a session is running, 
 - [Package sources](docs/guides/package-sources.md): private channels, passwords and who can use them
 - [Packs](docs/guides/packs.md): make your own
 - [Scan SAS programs](docs/guides/scan-sas-programs.md): find out what your programs use and how hard they are to move
+- [Compare results with SAS](docs/guides/compare-with-sas.md): check a rebuilt program against SAS output
 
 ## Layout
 
@@ -69,7 +70,7 @@ To see access being removed, edit `.dev/users.json` while a session is running, 
 | `packages/hub` | Claims, settings, launch rules and JupyterHub configuration |
 | `packages/gateway` | The data gateway and the package gateway, the only parts that can sign in to the team database and private package sources |
 | `packages/spawners` | How a session starts, locally and on Kubernetes |
-| `packages/sas-compat` | Named libraries and SAS file reading |
+| `packages/sas-compat` | Named libraries, SAS file reading and comparisons with SAS output |
 | `packages/cli` | The `statsforge` command, the SAS program scanner and the test IdP |
 | `packages/labext` | JupyterLab extensions (empty) |
 | `packs` | One manifest per software pack |
