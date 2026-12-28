@@ -2,7 +2,7 @@
 
 This covers the `statsforge` package. The platform hasn't been released yet.
 
-## 0.1.0 (not released)
+## 0.1.0 (December 28, 2026)
 
 The first release holds the SAS program scanner.
 
