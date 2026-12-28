@@ -1,4 +1,5 @@
 # Keep shell scripts and settings usable in Linux, whatever the developer's system.
 * text=auto eol=lf
 *.xpt binary
+*.gz binary
 pixi.lock linguist-generated=true merge=binary

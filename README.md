@@ -61,6 +61,7 @@ To see access being removed, edit `.dev/users.json` while a session is running, 
 - [Package sources](docs/guides/package-sources.md): private channels, passwords and who can use them
 - [Packs](docs/guides/packs.md): make your own
 - [Scan SAS programs](docs/guides/scan-sas-programs.md): find out what your programs use and how hard they are to move
+- [Read SAS files](docs/guides/read-sas-files.md): what can be read, and how dates, labels and encodings work
 - [Compare results with SAS](docs/guides/compare-with-sas.md): check a rebuilt program against SAS output
 
 ## Layout

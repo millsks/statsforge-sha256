@@ -1,12 +1,13 @@
 import datetime as dt
+import sys
 from decimal import Decimal
-from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
 import pyreadstat
 import pytest
 from statsforge_sas import compare
+from statsforge_sas.files import SasFile
 
 
 def one(ours, sas, **options):
@@ -15,19 +16,20 @@ def one(ours, sas, **options):
 
 @pytest.fixture
 def codes(tmp_path, monkeypatch):
-    """A stand-in for a SAS file with .A and ordinary missing values. pyreadstat can't write one."""
+    """A stand-in for SAS files that hold .A in different places."""
 
     def make(name, values):
         path = tmp_path / f"{name}.sas7bdat"
         path.write_bytes(name.encode())
-        made[str(path)] = pd.DataFrame({"SCORE": pd.Series(values, dtype=object)})
+        frame = pd.DataFrame({"SCORE": [np.nan if value == "A" else value for value in values]}, dtype=float)
+        marks = np.array(["A" if value == "A" else "" for value in values], dtype=object)
+        made[path] = SasFile(frame, {}, {}, {"SCORE": marks})
         return path
 
     made = {}
+    # The function hides the module of the same name, so find the module by its full name.
     monkeypatch.setattr(
-        pyreadstat,
-        "read_sas7bdat",
-        lambda path, user_missing: (made[path].copy(), SimpleNamespace(missing_user_values={"SCORE": ["A"]})),
+        sys.modules["statsforge_sas.compare"], "read_sas_file", lambda path, special_missing: made[path]
     )
     return make
 
