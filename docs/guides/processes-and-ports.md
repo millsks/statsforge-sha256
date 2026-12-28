@@ -100,8 +100,8 @@ Port 8001 isn't in the list because it listens only inside the pod. Health check
 
 Two things aren't covered yet:
 
-- **Outgoing traffic from sessions isn't limited.** A session can connect to anything the cluster allows.
-- **Traffic between pods isn't encrypted.** Requests between the application and sessions use plain HTTP, including tokens and table data.
+- **Outgoing traffic from sessions isn't limited.** A session can connect to anything the cluster allows. [Issue 34](https://github.com/millsks/statsforge/issues/34) tracks this.
+- **Traffic between pods isn't encrypted.** Requests between the application and sessions use plain HTTP, including tokens and table data. [Issue 35](https://github.com/millsks/statsforge/issues/35) tracks this.
 
 ## Bare metal
 
