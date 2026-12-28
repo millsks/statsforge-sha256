@@ -9,6 +9,8 @@ from jupyterhub.spawner import SimpleLocalProcessSpawner
 from tornado import web
 from traitlets import Unicode
 
+from . import SESSION_ARGUMENTS
+
 
 def _link(link: Path, target: Path):
     target.mkdir(parents=True, exist_ok=True)
@@ -46,7 +48,7 @@ class LocalTeamSpawner(SimpleLocalProcessSpawner):
                 library = {**library, "path": str((settings.path.parent / library["path"]).resolve())}
             libraries[name] = library
         self.cmd = [str(command)]
-        self.args = ["--LabApp.extension_manager=readonly"]
+        self.args = list(SESSION_ARGUMENTS)
         if os.geteuid() == 0:  # development containers often run as root
             self.args.append("--allow-root")
         self.home_dir = str(root / "home")  # as on Kubernetes, so settings files stay out of the file list

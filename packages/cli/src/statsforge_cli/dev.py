@@ -28,7 +28,7 @@ def say(message: str):
 
 class Project:
     def __init__(self, root: Path):
-        from statsforge_hub.settings import SettingsError, load_settings
+        from statsforge_hub.settings import GATEWAY_PORT, HUB_PORT, PROXY_API_PORT, SettingsError, load_settings
 
         self.root, self.run = root, root / ".dev" / "run"
         try:
@@ -38,13 +38,14 @@ class Project:
         hub = self.settings.hub
         self.public_url = hub["public_url"].rstrip("/")
         self.idp_url = self.settings.oidc["authorize_url"].removesuffix("/authorize")
-        self.hub_port, self.data_port = hub.get("internal_port", 8081), self.settings.data.get("port", 8082)
+        self.hub_port = hub.get("internal_port", HUB_PORT)
+        self.data_port = self.settings.data.get("port", GATEWAY_PORT)
         self.database = LocalDatabase(root, self.settings.dev.get("database_port", 5433))
         # A developer can use another server instead by setting these addresses.
         self.own_database = bool(os.environ.get("STATSFORGE_DATABASE_READ_URL"))
         self.ports = {
             "the web page": urlsplit(self.public_url).port,
-            "the proxy": hub.get("proxy_api_port", 8001),
+            "the proxy": hub.get("proxy_api_port", PROXY_API_PORT),
             "the hub": self.hub_port,
             "the data gateway": self.data_port,
             "the test sign-in": urlsplit(self.idp_url).port,

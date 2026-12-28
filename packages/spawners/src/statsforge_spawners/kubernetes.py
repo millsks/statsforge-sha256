@@ -3,6 +3,9 @@
 import json
 
 from kubespawner import KubeSpawner
+from statsforge_hub.settings import SESSION_PORT
+
+from . import SESSION_ARGUMENTS
 
 LABEL = "statsforge.dev"
 
@@ -39,8 +42,9 @@ def pod_settings(launch, options: dict, data_url: str = "") -> dict:
     return {
         "image": launch.pack.image,
         "cmd": ["jupyterhub-singleuser"],
-        "args": ["--LabApp.extension_manager=readonly"],
+        "args": list(SESSION_ARGUMENTS),
         "notebook_dir": "/work",
+        "port": SESSION_PORT,
         "cpu_limit": team.cpu_limit,
         "mem_limit": team.mem_limit,
         "extra_labels": {

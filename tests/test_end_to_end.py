@@ -104,6 +104,11 @@ def test_member_gets_a_working_session(site):
     names = {item["name"] for item in browser.get(base + "api/contents/", timeout=30).json()["content"]}
     assert names == {"home", "team"}
 
+    # JupyterLab doesn't contact outside sites for news or updates.
+    news = browser.get(base + "lab/api/news", timeout=30)
+    update = browser.get(base + "lab/api/update", timeout=30)
+    assert (news.json()["news"], update.json()["notification"]) == ([], None)
+
     assert set(json.loads(session_environment(folder, "ana", FRAUD)["STATSFORGE_LIBRARIES"])) == {"fraud", "warehouse"}
     code = "from statsforge_sas import lib; print(lib('fraud')['alerts'].read()['AMOUNT'].sum())"
     assert run_in_session(folder, "ana", FRAUD, code) == "1143.75"

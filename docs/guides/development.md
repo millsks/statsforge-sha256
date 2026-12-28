@@ -23,7 +23,7 @@ All local data is in the `.dev` folder: the database, notebooks, team folders, g
 
 Restart `dev` after you change `statsforge.toml`. New teams get their database schema then.
 
-PostgreSQL listens on 127.0.0.1 only, on port 5433. To look inside it:
+Everything listens on 127.0.0.1 only. [Processes and ports](processes-and-ports.md) lists each part. PostgreSQL is on port 5433. To look inside it:
 
 ```
 PGPASSWORD=$(cat .dev/run/password_postgres) .pixi/envs/postgres17/bin/psql -h 127.0.0.1 -p 5433 -U postgres statsforge
