@@ -1,4 +1,9 @@
-# Statsforge
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/svg/statsforge-logo-dark.svg">
+    <img src="images/svg/statsforge-logo.svg" alt="Statsforge" width="380">
+  </picture>
+</h1>
 
 An open-source, multi-tenant Python analytics platform for teams moving off SAS. It is built on JupyterHub and JupyterLab, and everything installs through [Pixi](https://pixi.sh).
 
