@@ -9,7 +9,7 @@ Statuses: **decided**, **proposed** (recommended, not confirmed) and **open** (n
 | Name | Statsforge, with the pack builder called the foundry |
 | Foundation | Its own project on JupyterHub and JupyterLab, without Nebari or Helm |
 | Packaging | Everything installed through Pixi, in one monorepo |
-| Adding packages | Anyone can add packages in their own Pixi projects, from channels and mirrors an administrator approves. Packs stay fixed. Not built yet; [issue 33](https://github.com/millsks/statsforge/issues/33) tracks it. |
+| Adding packages | Anyone can add packages in their own Pixi projects, using `pixi-kernel`, from channels and mirrors an administrator approves. Packs stay fixed. Not built yet; [issue 33](https://github.com/millsks/statsforge/issues/33) tracks it. |
 | Python | 3.14, with a path to 3.15 |
 | Footprint | One namespace for the whole application |
 | Images | UBI 9, with Python and packages from the Pixi lockfile. The hub, proxy and data gateway share one image and one Deployment. |
