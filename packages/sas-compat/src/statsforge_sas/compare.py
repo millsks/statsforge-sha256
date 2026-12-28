@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 import pyreadstat
 
+from .files import DATASET, TRANSPORT, read_sas_file
 from .library import Dataset
 
 # Two calculations of the same number can differ in their last digits, because computers round
@@ -212,20 +213,13 @@ def _load(source) -> _Source:
         suffix = path.suffix.lower()
         if suffix == ".parquet":
             return _Source(pd.read_parquet(path), description=description)
-        if suffix == ".xpt":
-            note = f"{path.name} is a transport file, so special missing values such as .A look like ordinary ones."
-            return _Source(pyreadstat.read_xport(str(path))[0], description=description, note=note)
-        if suffix != ".sas7bdat":
+        if suffix not in (DATASET, TRANSPORT):
             raise ValueError("Files have to end in .sas7bdat, .xpt or .parquet.")
-        frame, about = pyreadstat.read_sas7bdat(str(path), user_missing=True)
-        codes = {}
-        for name in about.missing_user_values:
-            # These arrive as letters among the numbers. Numbers and dates are never text here.
-            special = frame[name].map(lambda value: isinstance(value, str)).to_numpy(bool)
-            codes[name] = np.where(special, frame[name].astype(object), "")
-            rest = frame[name].astype(object).mask(special, None)
-            frame[name] = pd.Series(rest.tolist(), dtype=object, index=frame.index).infer_objects()
-        return _Source(frame, codes, description, reads_codes=True)
+        found = read_sas_file(path, special_missing=True)
+        if suffix == TRANSPORT:
+            note = f"{path.name} is a transport file, so special missing values such as .A look like ordinary ones."
+            return _Source(found.frame, description=description, note=note)
+        return _Source(found.frame, found.codes, description, reads_codes=True)
     if hasattr(source, "to_pandas"):  # Polars and Arrow tables
         source = source.to_pandas()
     elif not isinstance(source, pd.DataFrame) and hasattr(source, "read"):  # a table from lib()

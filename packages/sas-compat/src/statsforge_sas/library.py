@@ -4,9 +4,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
-import pyreadstat
 
-_READERS = {".sas7bdat": pyreadstat.read_sas7bdat, ".xpt": pyreadstat.read_xport}
+from .database import DataError
+from .files import DATASET, OTHER_FILES, TRANSPORT, read_sas_file
 
 
 @dataclass(frozen=True)
@@ -15,30 +15,34 @@ class Dataset:
     path: Path
     catalog: Path | None = None
 
-    def _read(self, **options):
-        if self.path.suffix.lower() == ".parquet":
-            raise TypeError("Parquet is read with pandas")
-        # SAS format catalogs turn coded values into their labels.
-        if self.catalog and self.path.suffix.lower() == ".sas7bdat":
-            options["catalog_file"] = str(self.catalog)
-        return _READERS[self.path.suffix.lower()](str(self.path), **options)
+    def _read(self, labels: bool, **options) -> pd.DataFrame:
+        catalog = self.catalog if labels and self.path.suffix.lower() == DATASET else None
+        return read_sas_file(self.path, catalog=catalog, **options).frame
 
-    def head(self, rows: int = 5) -> pd.DataFrame:
+    def head(self, rows: int = 5, labels: bool = True, encoding: str | None = None) -> pd.DataFrame:
         if self.path.suffix.lower() == ".parquet":
             return pd.read_parquet(self.path).head(rows)
-        return self._read(row_limit=rows)[0]
+        if rows < 1:
+            return self._read(labels, encoding=encoding, rows=1).head(0)
+        return self._read(labels, encoding=encoding, rows=rows)
 
-    def read(self, columns: list[str] | None = None) -> pd.DataFrame:
+    def read(self, columns: list[str] | None = None, labels: bool = True, encoding: str | None = None) -> pd.DataFrame:
+        """Read the data.
+
+        labels: replace coded values with their labels from the library's format catalog.
+            Use False for the stored values.
+        encoding: the text's real encoding, for a file that is marked with the wrong one.
+        """
         if self.path.suffix.lower() == ".parquet":
             return pd.read_parquet(self.path, columns=columns)
-        return self._read(**({"usecols": columns} if columns else {}))[0]
+        return self._read(labels, encoding=encoding, columns=columns)
 
     @property
     def labels(self) -> dict[str, str | None]:
         """Column names and their SAS labels."""
         if self.path.suffix.lower() == ".parquet":
             return {name: None for name in self.head(0).columns}
-        return dict(self._read(metadataonly=True)[1].column_names_to_labels)
+        return read_sas_file(self.path, names_only=True).labels
 
 
 class Library:
@@ -50,7 +54,7 @@ class Library:
     def _files(self) -> dict[str, Path]:
         found: dict[str, Path] = {}
         for file in sorted(self.path.iterdir()):
-            if file.suffix.lower() in {*_READERS, ".parquet"}:
+            if file.suffix.lower() in {DATASET, TRANSPORT, ".parquet"}:
                 key = file.stem.lower()
                 if key in found:
                     raise ValueError(f"{found[key].name} and {file.name} share the name {key!r}")
@@ -63,6 +67,9 @@ class Library:
     def __getitem__(self, name: str) -> Dataset:
         files = self._files()
         if name.lower() not in files:
+            for file in self.path.iterdir():
+                if file.stem.lower() == name.lower() and file.suffix.lower() in OTHER_FILES:
+                    raise DataError(f"{file.name} is {OTHER_FILES[file.suffix.lower()]}.")
             raise KeyError(f"No dataset {name!r} in library {self.name!r}. Found: {', '.join(files) or 'none'}")
         catalog = next((f for f in self.path.iterdir() if f.name.lower() == "formats.sas7bcat"), None)
         return Dataset(name.lower(), files[name.lower()], catalog)
