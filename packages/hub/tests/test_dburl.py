@@ -1,5 +1,8 @@
 import psycopg
 import pytest
+
+pytest.importorskip("jupyterhub.app", reason="the hub doesn't run on Windows", exc_type=ImportError)
+
 from sqlalchemy import create_engine, text
 from statsforge_hub.dburl import HubDatabaseError, check_schema, in_schema
 

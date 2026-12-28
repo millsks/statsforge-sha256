@@ -3,6 +3,10 @@ import dataclasses
 import json
 from types import SimpleNamespace
 
+import pytest
+
+pytest.importorskip("kubespawner", reason="the spawners don't run on Windows")
+
 from statsforge_hub.launch import Launch
 from statsforge_hub.settings import Pack, Team
 from statsforge_spawners.kubernetes import TeamKubeSpawner, pod_settings

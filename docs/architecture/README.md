@@ -196,7 +196,7 @@ Only the spawner and the service definitions differ between targets.
 | Concern | Kubernetes or OpenShift | Bare metal (not built yet) |
 | --- | --- | --- |
 | Sessions | KubeSpawner | SystemdSpawner |
-| Delivery | OCI images built from the lockfile | `pixi install` from the same lockfile |
+| Delivery | UBI 9 images built from the lockfile | `pixi install` from the same lockfile |
 | Services | Plain manifests with Kustomize | systemd units |
 | Isolation | Labels, NetworkPolicies, volumes | Linux users and cgroups (weaker) |
 | Database | Managed PostgreSQL 17 | PostgreSQL 17 |
@@ -204,6 +204,10 @@ Only the spawner and the service definitions differ between targets.
 - **Permissions:** the installer needs rights in its own namespace only. Volumes for existing shared drives are the exception, because PersistentVolumes belong to the cluster.
 - **OpenShift user IDs:** images must run under the arbitrary IDs OpenShift assigns, so file access depends on group permissions.
 - **No Helm:** the project's own command line will handle installation, upgrades and configuration.
+
+### Images
+
+The hub, gateway and pack images use UBI 9 for the operating system only. Python and every package come from `pixi.lock`, so production matches development. CI starts each image with an unknown user ID and a read-only filesystem, as OpenShift would.
 
 ## Risks
 

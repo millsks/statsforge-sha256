@@ -11,6 +11,7 @@ Statuses: **decided**, **proposed** (recommended, not confirmed) and **open** (n
 | Packaging | Everything installed through Pixi, in one monorepo |
 | Python | 3.14, with a path to 3.15 |
 | Footprint | One namespace for the whole application |
+| Images | UBI 9, with Python and packages from the Pixi lockfile |
 | Access | OIDC through PingFederate or another IdP. Organization, team and role come from claims that share a common prefix. |
 | Sessions | Each session belongs to exactly one team |
 | Data sources | SAS files on shared drives, databases, warehouses and object storage |
@@ -23,6 +24,7 @@ Statuses: **decided**, **proposed** (recommended, not confirmed) and **open** (n
 
 | Area | Proposal | Why |
 | --- | --- | --- |
+| Windows developers | WSL 2 for the whole app, and a native environment for everything except the hub | JupyterHub doesn't run on Windows, and WSL matches production |
 | License | Apache 2.0 | Compatible with the components, with a clear patent grant |
 
 ## Open

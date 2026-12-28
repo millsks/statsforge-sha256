@@ -6,7 +6,7 @@ This is an early skeleton. It isn't ready for real data.
 
 ## Run it
 
-You need Pixi 0.87.
+You need Linux, macOS or Windows with WSL 2, and Pixi 0.87. On Windows, start with the [development guide](docs/guides/development.md).
 
 ```
 pixi install -e data-science
@@ -41,6 +41,7 @@ To see access being removed, edit `.dev/users.json` while a session is running, 
 
 - [Architecture](docs/architecture/README.md): how it works and why
 - [Decision log](docs/decisions/README.md): what is settled and what is open
+- [Development](docs/guides/development.md): set up Linux, macOS or Windows
 - [Entitlements](docs/guides/entitlements.md): match your IdP's names
 - [Database](docs/guides/database.md): schemas, roles and grants
 - [Packs](docs/guides/packs.md): make your own
@@ -75,7 +76,7 @@ The end-to-end tests start a real hub and try to cross team boundaries.
 ## Known limits
 
 - **Local sessions aren't isolated.** They all run as you. The settings file has to opt in, and it must never be used on a shared server.
-- **Kubernetes is untested on a cluster.** The manifests build and pod settings have unit tests, but nothing has been deployed and the images haven't been built. Each pack needs an `image` in its `pack.toml` first.
+- **Kubernetes is untested on a cluster.** The manifests build and pod settings have unit tests, but nothing has been deployed. CI builds and starts the images, but doesn't publish them. Each pack needs an `image` in its `pack.toml` first.
 - **Team volumes are created by hand** on Kubernetes, named `team-<organization>--<team>`.
 - **A session that touches nothing isn't rechecked.** Access is rechecked before each launch, on hub visits and when a session uses database libraries. A session that does none of these can keep its team folder after a role change.
 - **Session limits can be passed by one or two** if several launches start at the same moment.

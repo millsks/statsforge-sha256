@@ -3,11 +3,14 @@
 import os
 import socket
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
-BIN = Path(__file__).parent / ".pixi/envs/postgres17/bin"
+WINDOWS = sys.platform == "win32"
+BIN = Path(__file__).parent / ".pixi/envs/postgres17" / ("Library/bin" if WINDOWS else "bin")
+EXE = ".exe" if WINDOWS else ""
 
 SETUP = """
 DROP SCHEMA IF EXISTS statsforge CASCADE; DROP SCHEMA IF EXISTS fraud CASCADE; DROP SCHEMA IF EXISTS credit CASCADE;
@@ -35,15 +38,17 @@ def postgres_server(tmp_path_factory):
     if url := os.environ.get("STATSFORGE_TEST_POSTGRES_URL"):
         yield url
         return
-    if not (BIN / "initdb").exists() or os.geteuid() == 0:
+    if not (BIN / f"initdb{EXE}").exists() or (not WINDOWS and os.geteuid() == 0):
         pytest.skip("needs the postgres17 environment and a user other than root")
     data = tmp_path_factory.mktemp("pg")
     with socket.socket() as free:
         free.bind(("127.0.0.1", 0))
         port = free.getsockname()[1]
-    subprocess.run([BIN / "initdb", "-D", data, "-A", "trust", "-U", "postgres"], check=True, capture_output=True)
-    options = f"-p {port} -c unix_socket_directories='' -c listen_addresses=127.0.0.1"
-    control = [BIN / "pg_ctl", "-D", data, "-w", "-l", data / "log"]
+    subprocess.run([BIN / f"initdb{EXE}", "-D", data, "-A", "trust", "-U", "postgres"], check=True, capture_output=True)
+    options = f"-p {port} -c listen_addresses=127.0.0.1"
+    if not WINDOWS:
+        options += " -c unix_socket_directories=''"
+    control = [BIN / f"pg_ctl{EXE}", "-D", data, "-w", "-l", data / "log"]
     subprocess.run([*control, "-o", options, "start"], check=True, stdout=subprocess.DEVNULL)
     yield f"postgresql://postgres@127.0.0.1:{port}/postgres"
     subprocess.run([*control, "-m", "fast", "stop"], check=True, stdout=subprocess.DEVNULL)
