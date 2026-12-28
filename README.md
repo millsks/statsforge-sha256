@@ -39,6 +39,8 @@ lib("fraud")["alerts"].head()  # SAS files in a team folder
 lib("warehouse")["alerts"].read()  # tables in PostgreSQL
 ```
 
+To add a package that isn't in the pack, make your own project. See [Projects](docs/guides/projects.md).
+
 To see access being removed, edit `.dev/users.json` while a session is running, then reload the hub's home page. The recheck happens every 300 seconds; lower `recheck_access_seconds` in `statsforge.toml` to see it sooner.
 
 ## Documentation
@@ -49,6 +51,7 @@ To see access being removed, edit `.dev/users.json` while a session is running, 
 - [Entitlements](docs/guides/entitlements.md): match your IdP's names
 - [Processes and ports](docs/guides/processes-and-ports.md): what runs, what it listens on and who connects
 - [Database](docs/guides/database.md): schemas, roles and grants
+- [Projects](docs/guides/projects.md): add packages for yourself or your team
 - [Packs](docs/guides/packs.md): make your own
 
 ## Layout

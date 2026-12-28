@@ -20,6 +20,11 @@ app)
 *)
     $run "$image" jupyterhub-singleuser --version
     $run "$image" python -c 'import jupyterlab, pyreadstat, statsforge_sas; print("libraries load")'
+    # A personal project installs and runs, although the image is read-only.
+    $run --tmpfs /work:exec,mode=1777 -e HOME=/work/home -e PIXI_CACHE_DIR=/work/cache \
+        -e STATSFORGE_PROJECTS='{"channels": ["conda-forge"], "pypi_index": "https://pypi.org/simple"}' "$image" sh -c '
+        mkdir -p "$HOME" && python -c "import statsforge_sas as s; s.new_project(\"trial\", pypi=[\"cowsay\"])" &&
+        cd "$HOME/projects/trial" && pixi run --locked python -c "import cowsay, statsforge_sas; print(\"project runs\")"'
     ;;
 esac
 echo "$image is fine"

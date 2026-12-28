@@ -11,6 +11,8 @@ from statsforge_hub.launch import Launch
 from statsforge_hub.settings import Pack, Team
 from statsforge_spawners.kubernetes import TeamKubeSpawner, pod_settings
 
+PROJECTS = {"channels": ["conda-forge"], "pypi_index": "https://pypi.org/simple"}
+
 
 def make(org="retail-banking", team="fraud-analytics", user="ana"):
     libraries = {"fraud": {"kind": "sas", "claim": "sas-fraud"}}
@@ -36,7 +38,7 @@ def test_the_pod_kubespawner_builds(monkeypatch):
     monkeypatch.setattr("kubespawner.spawner.shared_client", lambda *_: None)
     spawner = TeamKubeSpawner(_mock=True, namespace="statsforge")
     spawner.user = SimpleNamespace(name="ana", id=1, url="/user/ana/", escaped_name="ana")
-    spawner.apply_launch(make(), SimpleNamespace(kubernetes={}, data={}))
+    spawner.apply_launch(make(), SimpleNamespace(kubernetes={}, data={}, projects_for=lambda team: PROJECTS))
     pod = asyncio.run(spawner.get_pod_manifest()).to_dict()
 
     spec, container = pod["spec"], pod["spec"]["containers"][0]
@@ -45,6 +47,7 @@ def test_the_pod_kubespawner_builds(monkeypatch):
     assert pod["metadata"]["labels"]["statsforge.dev/team"] == "fraud-analytics"
     environment = {item["name"]: item["value"] for item in container["env"]}
     assert json.loads(environment["STATSFORGE_LIBRARIES"]) == {"fraud": {"kind": "sas", "path": "/libraries/fraud"}}
+    assert json.loads(environment["STATSFORGE_PROJECTS"]) == PROJECTS
     mounts = {mount["mount_path"]: mount.get("read_only") for mount in container["volume_mounts"]}
     assert mounts["/libraries/fraud"] is True
 
@@ -75,3 +78,9 @@ def test_a_pack_needs_an_image():
         assert "no image" in str(error)
     else:
         raise AssertionError("expected an error")
+
+
+def test_turning_projects_off_leaves_only_the_packs_python():
+    only_python = "--KernelSpecManager.allowed_kernelspecs=python3"
+    assert only_python in pod_settings(make(), {})["args"]
+    assert only_python not in pod_settings(make(), {}, projects=PROJECTS)["args"]

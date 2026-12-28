@@ -84,7 +84,7 @@ For a Kubernetes or OpenShift deployment. Your own ports may differ from the usu
 | Kubernetes nodes | Shared drives over NFS | 2049 | Depends on your storage |
 | Kubernetes nodes | Image registry | 443 | Yes |
 
-Inside the cluster, the hub also needs the Kubernetes API, and every pod needs DNS. Statsforge itself downloads nothing while it runs, and JupyterLab's update and news checks are turned off. Code that people run can still connect out. Computers that build it need HTTPS to conda-forge, PyPI and GitHub, or to your internal mirrors.
+Inside the cluster, the hub also needs the Kubernetes API, and every pod needs DNS. Statsforge itself downloads nothing while it runs, and JupyterLab's update and news checks are turned off. Code that people run can still connect out. [Projects](projects.md) download packages from the channels and index you choose, over port 443. Computers that build it need HTTPS to conda-forge, PyPI and GitHub, or to your internal mirrors.
 
 ## What the network policies allow
 

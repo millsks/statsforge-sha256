@@ -29,6 +29,12 @@ listen = "0.0.0.0"
 [platform]
 packs = ["data-science"]
 
+# Use your internal mirrors here. This sets the sources for new projects, but people can edit their own
+# project files, so only network rules can block other sites.
+[projects]
+channels = ["https://conda.example.com/conda-forge"]
+pypi_index = "https://pypi.example.com/simple"
+
 [organizations.retail-banking]
 title = "Retail Banking"
 packs = ["data-science"]

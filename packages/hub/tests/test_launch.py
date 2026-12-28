@@ -85,3 +85,28 @@ def test_bad_settings_stop_the_hub(tmp_path, text):
     (tmp_path / "statsforge.toml").write_text(f'{text}\n[hub]\npacks_dir = "{(ROOT / "packs").as_posix()}"')
     with pytest.raises(SettingsError):
         load_settings(tmp_path / "statsforge.toml")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "[projects]\nchannels = []",
+        '[projects]\npypi_index = "pypi"',
+        '[projects]\nchannels = ["https://user:secret@conda.example.com/x"]',
+        '[projects]\nchanels = ["conda-forge"]',
+    ],
+)
+def test_bad_project_sources_stop_the_hub(tmp_path, text):
+    (tmp_path / "statsforge.toml").write_text(f'{text}\n[hub]\npacks_dir = "{(ROOT / "packs").as_posix()}"')
+    with pytest.raises(SettingsError, match="projects"):
+        load_settings(tmp_path / "statsforge.toml")
+
+
+def test_an_organization_can_turn_projects_off(tmp_path):
+    text = (ROOT / "statsforge.toml").read_text(encoding="utf-8")
+    text = text.replace('title = "Retail Banking"', 'title = "Retail Banking"\nprojects = false')
+    text = text.replace("[hub]", f'[hub]\npacks_dir = "{(ROOT / "packs").as_posix()}"')
+    (tmp_path / "statsforge.toml").write_text(text, encoding="utf-8")
+    settings = load_settings(tmp_path / "statsforge.toml")
+    assert settings.projects_for(settings.team(FRAUD)) is None
+    assert settings.projects_for(settings.team(CREDIT))["channels"] == ["conda-forge"]
