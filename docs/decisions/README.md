@@ -12,7 +12,7 @@ Statuses: **decided**, **proposed** (recommended, not confirmed) and **open** (n
 | Packaging | Everything installed through Pixi, in one monorepo |
 | Adding packages | Anyone can add packages in their own Pixi projects, using `pixi-kernel`, from channels and mirrors an administrator approves. Packs stay fixed. Built for local use; [issue 33](https://github.com/millsks/statsforge/issues/33) tracks the rest. |
 | Private packages | A package gateway signs in with a shared read-only account. Sources can be limited to teams by IdP claims, or use each person's own token. |
-| Secrets | Read from files instead of environment variables. The package gateway does this; [issue 38](https://github.com/millsks/statsforge/issues/38) covers the rest. |
+| Secrets | Read from files instead of environment variables, with one folder for each process. Database addresses stay in the settings file, without passwords. The proxy's token is the exception. See [Secrets](../guides/secrets.md). |
 | Python | 3.14, with a path to 3.15 |
 | Footprint | One namespace for the whole application |
 | Images | UBI 9, with Python and packages from the Pixi lockfile. The hub, proxy and both gateways share one image and one Deployment. |

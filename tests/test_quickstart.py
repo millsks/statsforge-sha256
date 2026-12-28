@@ -117,6 +117,32 @@ def test_people_without_a_team():
     assert "set up yet" in browser.get(f"{URL}/hub/spawn", timeout=30).text
 
 
+def test_database_passwords_change_without_a_restart():
+    import psycopg
+
+    steps = helpers()
+    browser, _ = steps.sign_in(URL, "ana")
+    steps.start(browser, URL, "ana", FRAUD)
+    folder = ROOT / ".dev"
+    files = {
+        "statsforge_hub": folder / "secrets/hub/hub-database-password",
+        "statsforge_read": folder / "secrets/gateway/database-read-password",
+    }
+    look = "from statsforge_sas import lib; print(len(lib('warehouse')['regions'].read()))"
+    assert steps.run_in_session(ROOT, "ana", FRAUD, look) == "2"
+    admin = {"host": "127.0.0.1", "port": 5433, "user": "postgres", "dbname": "statsforge"}
+    with psycopg.connect(**admin, password=(folder / "run/password_postgres").read_text(), autocommit=True) as database:
+        for role, file in files.items():
+            file.write_text("a new password")
+            database.execute(f"ALTER ROLE {role} PASSWORD 'a new password'")
+        database.execute(
+            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = ANY(%s)", [list(files)]
+        )
+    assert steps.run_in_session(ROOT, "ana", FRAUD, look) == "2"
+    # The hub can lose the one request that finds its connection cut. The next one uses the new password.
+    assert steps.sign_in(URL, "ben")[1].ok or steps.sign_in(URL, "ben")[1].ok
+
+
 def test_only_the_documented_ports_are_open():
     import psutil
     from statsforge_cli.dev import Project

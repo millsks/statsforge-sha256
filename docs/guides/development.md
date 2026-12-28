@@ -29,7 +29,7 @@ Everything listens on 127.0.0.1 only. [Processes and ports](processes-and-ports.
 PGPASSWORD=$(cat .dev/run/password_postgres) .pixi/envs/postgres17/bin/psql -h 127.0.0.1 -p 5433 -U postgres statsforge
 ```
 
-To use another PostgreSQL server instead, set the addresses in the [database guide](database.md) before `pixi run dev`.
+To use another PostgreSQL server instead, follow the [database guide](database.md).
 
 To try a private channel, see [Package sources](package-sources.md). The default setup needs no passwords.
 

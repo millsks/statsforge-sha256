@@ -1,7 +1,6 @@
 """Run the real hub, proxy, test IdP and sessions, and try to cross team boundaries."""
 
 import json
-import os
 import re
 import signal
 import subprocess
@@ -13,6 +12,7 @@ import psutil
 import psycopg
 import pytest
 import requests
+from psycopg.conninfo import conninfo_to_dict
 
 ROOT = Path(__file__).parents[1]
 FRAUD, CREDIT = "retail-banking/fraud-analytics", "commercial-banking/credit-risk"
@@ -25,7 +25,7 @@ pytestmark = pytest.mark.skipif(
 
 
 @pytest.fixture(scope="module")
-def site(tmp_path_factory, postgres, hub_database_url):
+def site(tmp_path_factory, postgres):
     folder = tmp_path_factory.mktemp("site")
     for name in ("packs", "examples", ".pixi", "pixi.toml"):
         (folder / name).symlink_to(ROOT / name)
@@ -34,17 +34,25 @@ def site(tmp_path_factory, postgres, hub_database_url):
     settings = settings.replace(":8082", ":18082").replace("port = 8082", "port = 18082")
     fast = "recheck_access_seconds = 1\ninternal_port = 18081\nproxy_api_port = 18001"
     settings = settings.replace("recheck_access_seconds = 300", fast)
+    # Use the test server the way someone with their own database would.
+    settings = settings.replace("start_database = true", "start_database = false")
+    passwords = {
+        "statsforge_hub": (postgres[1], "hub/hub-database-password"),
+        "statsforge_read": (postgres[0], "gateway/database-read-password"),
+        "statsforge_write": (postgres[1], "gateway/database-write-password"),
+    }
+    for role, (address, file) in passwords.items():
+        parts = conninfo_to_dict(address)
+        server = f"postgresql://{parts['user']}@{parts['host']}:{parts['port']}/{parts['dbname']}"
+        settings = settings.replace(f"postgresql://{role}@127.0.0.1:5433/statsforge", server)
+        path = folder / ".dev" / "secrets" / file
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(parts["password"] + "\n")
     (folder / "statsforge.toml").write_text(settings)
 
     log = (folder / "log.txt").open("w")
     command = [sys.executable, "-c", "from statsforge_cli.main import main; raise SystemExit(main(['dev']))"]
-    environment = {
-        **os.environ,
-        "STATSFORGE_DB_URL": hub_database_url,
-        "STATSFORGE_DATABASE_READ_URL": postgres[0],
-        "STATSFORGE_DATABASE_WRITE_URL": postgres[1],
-    }
-    process = subprocess.Popen(command, cwd=folder, stdout=log, stderr=log, env=environment)
+    process = subprocess.Popen(command, cwd=folder, stdout=log, stderr=log)
     url = "http://127.0.0.1:18000"
     try:
         for _ in range(120):
@@ -180,6 +188,28 @@ def test_claims_decide_database_access(site):
     refused = run_in_session(folder, "ana", FRAUD, SHOW, JUPYTERHUB_API_TOKEN=made.json()["token"])
     assert "Only a Statsforge session" in refused
     assert "expired" in run_in_session(folder, "ana", FRAUD, SHOW, JUPYTERHUB_API_TOKEN="nonsense")
+
+
+def test_no_process_has_a_secret_in_its_environment(site):
+    """The proxy's own token is the one exception, because the proxy can't read a file."""
+    _, folder = site
+    files = {file for file in (folder / ".dev" / "secrets").rglob("*") if file.is_file()}
+    secrets = {file.read_text().strip(): file.name for file in files}
+    checked = 0
+    for process in psutil.process_iter():
+        try:
+            environment, command = process.environ(), " ".join(process.cmdline())
+        except psutil.Error, OSError:
+            continue
+        if environment.get("STATSFORGE_SETTINGS") != str(folder / "statsforge.toml"):
+            continue
+        checked += 1
+        allowed = {"proxy-token"} if "configurable-http-proxy" in command else set()
+        found = {
+            name for value in (*environment.values(), command) for secret, name in secrets.items() if secret in value
+        }
+        assert found <= allowed, (command, found)
+    assert checked >= 4  # the hub, its proxy and both gateways
 
 
 def test_hub_tables_stay_in_the_app_schema(site, postgres, postgres_server):

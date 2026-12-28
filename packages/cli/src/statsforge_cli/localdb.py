@@ -9,6 +9,13 @@ from pathlib import Path
 from .project import ProjectError
 
 HUB, READER, WRITER = "statsforge_hub", "statsforge_read", "statsforge_write"
+# Each part of Statsforge has its own folder. Nothing that runs has the administrator's password.
+PASSWORD_FILES = {
+    "postgres": "run/password_postgres",
+    HUB: "secrets/hub/hub-database-password",
+    READER: "secrets/gateway/database-read-password",
+    WRITER: "secrets/gateway/database-write-password",
+}
 
 
 def secret(path: Path) -> str:
@@ -16,7 +23,7 @@ def secret(path: Path) -> str:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.touch(mode=0o600)
         path.write_text(secrets.token_hex(32))
-    return path.read_text()
+    return path.read_text().strip("\r\n")  # as everything that reads these files does
 
 
 class LocalDatabase:
@@ -31,10 +38,11 @@ class LocalDatabase:
         return (self.bin / "initdb").exists()
 
     def _password(self, role: str) -> str:
-        return secret(self.root / ".dev" / "run" / f"password_{role}")
+        return secret(self.root / ".dev" / PASSWORD_FILES[role])
 
-    def url(self, role: str, driver: str = "") -> str:
-        return f"postgresql{driver}://{role}:{self._password(role)}@127.0.0.1:{self.port}/statsforge"
+    @staticmethod
+    def url(role: str, port: int) -> str:
+        return f"postgresql://{role}@127.0.0.1:{port}/statsforge"
 
     def _run(self, *command, **options):
         environment = {**os.environ, "LC_ALL": "C", "STATSFORGE_SETTINGS": str(self.root / "statsforge.toml")}

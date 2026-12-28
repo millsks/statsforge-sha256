@@ -52,7 +52,7 @@ pypi_index = "python-internal"
 
 ## Store the shared passwords
 
-The gateway reads one file per `shared` source, named after the source and holding only its password or token. No session can read them.
+The gateway reads one file per `shared` source, named after the source and holding only its password or token. No session can read them. Other secrets are covered in [Secrets](secrets.md).
 
 | Where | Put the files in |
 | --- | --- |

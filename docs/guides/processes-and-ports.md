@@ -17,7 +17,7 @@ What Statsforge runs, what each part listens on, and who connects to it. Use it 
 | 8083 | Package gateway | Sessions | Yes | Yes | `[package_gateway] port` and `url` |
 | 8888 | Session | The proxy and the hub | No, a random port | Yes, one pod per session | Fixed |
 | 8090 | Test IdP | Browsers and the hub | Yes | No | The three `[oidc]` addresses |
-| 5433 | Local PostgreSQL | The hub and the gateway | Yes | No | `[dev] database_port` |
+| 5433 | Local PostgreSQL | The hub and the gateway | Yes | No | The three database addresses |
 
 All of them use TCP and HTTP, except PostgreSQL, which uses its own protocol. Notebooks also use WebSockets on the web, hub and session ports, so anything in front of the web port must allow them.
 
@@ -50,6 +50,8 @@ On Kubernetes the proxy, hub and two gateways are four containers in one pod. Th
 | Data gateway | The passwords for the read role and the read/write role, and its own token for asking the hub |
 | Package gateway | The password or token for each shared package source, in files, and the same hub token as the data gateway |
 | Session | Its user's own hub token, any package tokens that person saved, plus any secrets in its team's `team-<organization>--<team>` Secret |
+
+Everything here is read from files, except the proxy's token and the session's own. See [Secrets](secrets.md).
 
 A session never holds a database password, a shared package password or a Kubernetes token.
 

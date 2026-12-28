@@ -58,7 +58,8 @@ def _postgres_type(kind: pa.DataType) -> str:
 
 
 class Database:
-    def __init__(self, read_url: str, write_url: str = "", max_connections: int = 10, statement_seconds: int = 300):
+    def __init__(self, read_url, write_url=None, max_connections: int = 10, statement_seconds: int = 300):
+        """Each address is text, or a function that returns it with the latest password for a new connection."""
         self._statement_ms = statement_seconds * 1000
 
         def pool(url):
