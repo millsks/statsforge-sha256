@@ -3,7 +3,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
-from statsforge_cli.project import ProjectError, add_pack, list_packs, new_pack
+from statsforge.project import ProjectError, add_pack, list_packs, new_pack
 from statsforge_hub.settings import load_settings
 
 ROOT = Path(__file__).parents[3]

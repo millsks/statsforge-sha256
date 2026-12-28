@@ -145,7 +145,7 @@ def test_database_passwords_change_without_a_restart():
 
 def test_only_the_documented_ports_are_open():
     import psutil
-    from statsforge_cli.dev import Project
+    from statsforge.dev import Project
 
     project = Project(ROOT)
     main = psutil.Process(int((project.run / "dev.pid").read_text()))

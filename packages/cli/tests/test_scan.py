@@ -3,8 +3,8 @@ import re
 from pathlib import Path
 
 import pytest
-from statsforge_cli import scan
-from statsforge_cli.main import main
+from statsforge import scan
+from statsforge.main import main
 
 EXAMPLES = Path(__file__).parents[3] / "examples" / "sas-programs"
 
@@ -128,6 +128,12 @@ def test_unusual_files_are_reported_not_fatal(tmp_path):
     assert "line 1" in programs["open.sas"].warnings[0] and programs["comment.sas"].warnings
     assert found.projects == 1 and "1 Enterprise Guide" in scan.markdown(found)
     assert "\n'=sum.sas," in scan.table(found)
+
+
+def test_commands_that_need_the_repository_say_so(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    assert main(["pack", "list"]) == 1
+    assert "statsforge.toml" in capsys.readouterr().err
 
 
 def test_command(tmp_path, monkeypatch, capsys):

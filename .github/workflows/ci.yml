@@ -56,6 +56,18 @@ jobs:
       - if: failure()
         run: cat dev.log
 
+  # The package for PyPI, built and used the way someone without the repository would.
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: prefix-dev/setup-pixi@v0.11.4
+        with:
+          pixi-version: v0.87.0
+          locked: true
+          environments: release
+      - run: pixi run -e release package
+
   # Records every demo from its script, so an example that stops working is noticed.
   demos:
     runs-on: ubuntu-latest

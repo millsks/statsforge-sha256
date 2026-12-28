@@ -51,7 +51,7 @@ def site(tmp_path_factory, postgres):
     (folder / "statsforge.toml").write_text(settings)
 
     log = (folder / "log.txt").open("w")
-    command = [sys.executable, "-c", "from statsforge_cli.main import main; raise SystemExit(main(['dev']))"]
+    command = [sys.executable, "-c", "from statsforge.main import main; raise SystemExit(main(['dev']))"]
     process = subprocess.Popen(command, cwd=folder, stdout=log, stderr=log)
     url = "http://127.0.0.1:18000"
     try:

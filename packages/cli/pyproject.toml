@@ -1,15 +1,40 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "statsforge-cli"
-version = "0.1.0.dev0"
-requires-python = ">=3.14"
+name = "statsforge"
+version = "0.1.0"
+description = "Find out what your SAS programs use, and how hard each one is to move to Python"
+readme = "README.md"
+requires-python = ">=3.11"
 license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Kevin Mills" }]
+keywords = ["sas", "migration", "statistics", "analytics", "jupyterhub"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+    "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = ["tomlkit"]
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/statsforge_cli"]
+[project.urls]
+Homepage = "https://github.com/millsks/statsforge"
+Documentation = "https://github.com/millsks/statsforge/blob/main/docs/guides/scan-sas-programs.md"
+Issues = "https://github.com/millsks/statsforge/issues"
+Changelog = "https://github.com/millsks/statsforge/blob/main/CHANGELOG.md"
 
 [project.scripts]
-statsforge = "statsforge_cli.main:main"
+statsforge = "statsforge.main:main"
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src", "README.md", "LICENSE"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/statsforge"]

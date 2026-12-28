@@ -115,7 +115,7 @@ class Project:
         for process in psutil.process_iter():
             try:
                 environment = process.environ()
-            except psutil.Error, OSError:
+            except (psutil.Error, OSError):
                 continue
             ours = environment.get("STATSFORGE_SETTINGS") == settings or environment.get("HOME", "").startswith(homes)
             if ours and process.pid not in mine:
@@ -166,7 +166,7 @@ def _main_process(project: Project):
     try:
         process = psutil.Process(int((project.run / "dev.pid").read_text()))
         return process if "dev" in process.cmdline() and process.pid != os.getpid() else None
-    except psutil.Error, OSError, ValueError:
+    except (psutil.Error, OSError, ValueError):
         return None
 
 
@@ -206,7 +206,7 @@ async def _healthy(url: str, process) -> bool:
         try:
             with urllib.request.urlopen(url, timeout=2) as answer:  # noqa: S310
                 return answer.status == 200
-        except urllib.error.URLError, OSError:
+        except (urllib.error.URLError, OSError):
             return False
 
     for _ in range(120):
