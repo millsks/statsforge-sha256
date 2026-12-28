@@ -111,7 +111,10 @@ data-science-py315 = { features = ["py315", "session", "data-science"] }
 
 [feature.dev.tasks]
 examples = { cmd = "python examples/make_examples.py", description = "Write the example SAS files" }
-dev = { cmd = "statsforge dev", description = "Run the hub with a test IdP" }
+setup = { cmd = "statsforge setup", description = "Prepare this copy for development" }
+dev = { cmd = "statsforge dev", description = "Run everything on this computer" }
+stop = { cmd = "statsforge stop", description = "Stop anything left running" }
+reset = { cmd = "statsforge reset", description = "Delete all local data" }
 test = { cmd = "pytest", description = "Run all tests" }
 lint = { cmd = "ruff check . && ruff format --check .", description = "Check style" }
 fmt = { cmd = "ruff check --fix . && ruff format .", description = "Fix style" }

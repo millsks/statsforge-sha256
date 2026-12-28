@@ -232,7 +232,7 @@ Images use UBI 9 for the operating system only. Python and every package come fr
 
 ## Milestones
 
-1. **Runs locally.** The hub and JupyterLab start with a test IdP. *Done.*
+1. **Runs locally.** One command sets up a Linux or Mac computer, and one starts everything, including PostgreSQL and a test IdP. *Done.*
 2. **Team sessions are secure.** Two teams sign in through OIDC, and tests prove neither can reach the other's sessions or tables. *Done locally; not yet on Kubernetes.*
 3. **SAS files open.** A session reads real datasets and catalogs from a read-only NFS share. *Reading works; NFS isn't tested.*
 4. **Packs install.** A pack can be created, built and allowed per organization. *Done locally.*

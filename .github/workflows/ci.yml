@@ -29,6 +29,33 @@ jobs:
       - run: pixi run -e ${{ matrix.environment }} examples
       - run: pixi run -e ${{ matrix.environment }} test
 
+  # The README's own steps, from a clean clone to a running copy that people can use.
+  quickstart:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: prefix-dev/setup-pixi@v0.11.4
+        with:
+          pixi-version: v0.87.0
+          run-install: false
+      - run: pixi run setup
+      - name: pixi run dev
+        run: |
+          pixi run dev > dev.log 2>&1 &
+          for _ in $(seq 120); do grep -q "Ready at" dev.log && exit 0; sleep 1; done
+          exit 1
+      - run: pixi run pytest -v tests/test_quickstart.py
+        env:
+          STATSFORGE_QUICKSTART_URL: http://127.0.0.1:8000
+      - run: pixi run stop
+      - run: pixi run reset --yes
+      - if: failure()
+        run: cat dev.log
+
   # Everything except the hub, natively on Windows.
   windows:
     runs-on: windows-latest
