@@ -67,7 +67,8 @@ To see access being removed, edit `.dev/users.json` while a session is running, 
 | `packages/cli` | The `statsforge` command and the test IdP |
 | `packages/labext` | JupyterLab extensions (empty) |
 | `packs` | One manifest per software pack |
-| `docs` | Architecture, decisions and guides |
+| `docs` | Architecture, decisions, guides and infographics |
+| `images` | The logo as SVG, PNG and JPEG |
 | `deploy` | Kubernetes manifests, the image build and bare-metal notes |
 
 `packages/hub/src/statsforge_hub/launch.py` and everything in `packages/gateway` keep teams apart. Review changes to them with extra care.
