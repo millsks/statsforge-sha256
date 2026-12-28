@@ -9,7 +9,12 @@ from jupyterhub.spawner import SimpleLocalProcessSpawner
 from tornado import web
 from traitlets import Unicode
 
-from . import SESSION_ARGUMENTS
+from . import session_arguments
+
+PROXY_VARIABLES = [
+    *("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"),
+    *("SSL_CERT_FILE", "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE"),
+]
 
 
 def _link(link: Path, target: Path):
@@ -48,7 +53,8 @@ class LocalTeamSpawner(SimpleLocalProcessSpawner):
                 library = {**library, "path": str((settings.path.parent / library["path"]).resolve())}
             libraries[name] = library
         self.cmd = [str(command)]
-        self.args = list(SESSION_ARGUMENTS)
+        projects = settings.projects_for(launch.team)
+        self.args = session_arguments(projects)
         if os.geteuid() == 0:  # development containers often run as root
             self.args.append("--allow-root")
         self.home_dir = str(root / "home")  # as on Kubernetes, so settings files stay out of the file list
@@ -59,4 +65,11 @@ class LocalTeamSpawner(SimpleLocalProcessSpawner):
             "STATSFORGE_PACK": launch.pack.name,
             "STATSFORGE_LIBRARIES": json.dumps(libraries),
             "STATSFORGE_DATA_URL": settings.data.get("url", ""),
+            "STATSFORGE_PROJECTS": json.dumps(projects),
+            # One package cache for all the made-up users.
+            "PIXI_CACHE_DIR": str(data / "cache" / "pixi"),
         }
+        # A computer behind a company proxy needs these to download packages. The gateway is always local.
+        self.environment |= {name: os.environ[name] for name in PROXY_VARIABLES if os.environ.get(name)}
+        local = {*os.environ.get("NO_PROXY", os.environ.get("no_proxy", "")).split(","), "127.0.0.1", "localhost"}
+        self.environment["NO_PROXY"] = self.environment["no_proxy"] = ",".join(sorted(local - {""}))

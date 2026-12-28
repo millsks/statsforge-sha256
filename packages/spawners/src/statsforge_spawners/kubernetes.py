@@ -5,12 +5,12 @@ import json
 from kubespawner import KubeSpawner
 from statsforge_hub.settings import SESSION_PORT
 
-from . import SESSION_ARGUMENTS
+from . import session_arguments
 
 LABEL = "statsforge.dev"
 
 
-def pod_settings(launch, options: dict, data_url: str = "") -> dict:
+def pod_settings(launch, options: dict, data_url: str = "", projects: dict | None = None) -> dict:
     """KubeSpawner settings for one session. Kept free of side effects so it can be tested."""
     team = launch.team
     if not launch.pack.image:
@@ -42,7 +42,7 @@ def pod_settings(launch, options: dict, data_url: str = "") -> dict:
     return {
         "image": launch.pack.image,
         "cmd": ["jupyterhub-singleuser"],
-        "args": list(SESSION_ARGUMENTS),
+        "args": session_arguments(projects),
         "notebook_dir": "/work",
         "port": SESSION_PORT,
         "cpu_limit": team.cpu_limit,
@@ -66,6 +66,9 @@ def pod_settings(launch, options: dict, data_url: str = "") -> dict:
             # KubeSpawner formats environment values as templates, so JSON braces are doubled.
             "STATSFORGE_LIBRARIES": json.dumps(libraries).replace("{", "{{").replace("}", "}}"),
             "STATSFORGE_DATA_URL": data_url,
+            "STATSFORGE_PROJECTS": json.dumps(projects).replace("{", "{{").replace("}", "}}"),
+            # Local disk, so downloads don't fill the home folder.
+            "PIXI_CACHE_DIR": "/tmp/pixi-cache",  # noqa: S108
         },
         "extra_container_config": {"envFrom": [{"secretRef": {"name": f"team-{launch.team_slug}", "optional": True}}]},
         "service_account": None,
@@ -79,5 +82,6 @@ class TeamKubeSpawner(KubeSpawner):
     remember_pvc_name = False
 
     def apply_launch(self, launch, settings):
-        for name, value in pod_settings(launch, settings.kubernetes, settings.data.get("url", "")).items():
+        projects = settings.projects_for(launch.team)
+        for name, value in pod_settings(launch, settings.kubernetes, settings.data.get("url", ""), projects).items():
             setattr(self, name, value)

@@ -2,6 +2,8 @@
 
 A pack is a Pixi environment that people can choose when they start a session, plus a manifest in `packs/<name>/pack.toml`. The foundry creates and builds packs. The `pack` commands manage finished ones.
 
+People can also add packages for themselves in a [project](projects.md). Make a pack when many people need the same packages.
+
 ## Make a pack
 
 ```

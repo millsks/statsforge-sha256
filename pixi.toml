@@ -56,6 +56,9 @@ pandas = "*"
 pyarrow = "*"
 pyreadstat = "*"
 requests = "*"
+# For people's own projects. Keep Pixi on the version this workspace requires.
+pixi = "0.87.*"
+pixi-kernel = "*"
 
 [feature.session.pypi-dependencies]
 statsforge-sas = { path = "packages/sas-compat", editable = true }

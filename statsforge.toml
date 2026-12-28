@@ -34,6 +34,12 @@ starter_files = "examples/notebooks"  # copied into each new home folder
 [platform]
 packs = ["data-science", "data-engineering", "visualization"]
 
+# People can make their own Pixi projects for packages that aren't in a pack. New projects use these sources.
+# Turn projects off for one organization with projects = false.
+[projects]
+channels = ["conda-forge"]
+pypi_index = "https://pypi.org/simple"
+
 [organizations.retail-banking]
 title = "Retail Banking"
 max_sessions = 20

@@ -7,5 +7,6 @@
 
 from .database import DataError
 from .library import Dataset, Library, lib, libraries
+from .projects import ProjectError, new_project
 
-__all__ = ["DataError", "Dataset", "Library", "lib", "libraries"]
+__all__ = ["DataError", "Dataset", "Library", "ProjectError", "lib", "libraries", "new_project"]

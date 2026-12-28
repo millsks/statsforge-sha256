@@ -4,6 +4,7 @@ import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from .claims import DEFAULT_PATTERN, EntitlementRules, is_slug
 
@@ -37,6 +38,7 @@ class Organization:
     max_sessions: int
     packs: tuple[str, ...]
     teams: dict[str, Team]
+    projects: bool = True
 
 
 @dataclass(frozen=True)
@@ -58,6 +60,7 @@ class Settings:
     kubernetes: dict
     data: dict
     dev: dict
+    projects: dict
     packs: dict[str, Pack]
     organizations: dict[str, Organization]
 
@@ -65,6 +68,11 @@ class Settings:
         organization, _, team = key.partition("/")
         found = self.organizations.get(organization)
         return found.teams.get(team) if found else None
+
+    def projects_for(self, team: Team) -> dict | None:
+        """Where this team's own Pixi projects get packages, or None if they are turned off."""
+        organization = self.organizations.get(team.organization)
+        return self.projects if self.projects and organization and organization.projects else None
 
 
 def load_packs(directory: Path) -> dict[str, Pack]:
@@ -106,6 +114,23 @@ def _library(where: str, library: dict, app_schema: str) -> dict:
     else:
         raise SettingsError(f"{where}: kind must be 'sas' or 'postgres'")
     return library
+
+
+def _projects(data: dict) -> dict:
+    if set(data) - {"enabled", "channels", "pypi_index"}:
+        raise SettingsError("projects: use only enabled, channels and pypi_index")
+    if data.get("enabled", True) is not True:
+        return {}
+    channels = data.get("channels", ["conda-forge"])
+    index = data.get("pypi_index", "https://pypi.org/simple")
+    if not isinstance(channels, list) or not channels or not all(isinstance(item, str) and item for item in channels):
+        raise SettingsError("projects.channels: list at least one conda channel")
+    if not isinstance(index, str) or not index.startswith(("https://", "http://")):
+        raise SettingsError("projects.pypi_index: use a full address, such as https://pypi.org/simple")
+    # Everyone can read these, in their session and in each project's files.
+    if any(urlsplit(address).username or urlsplit(address).password for address in (*channels, index)):
+        raise SettingsError("projects: don't put a user name, password or token in an address")
+    return {"channels": channels, "pypi_index": index}
 
 
 def load_settings(path: str | Path) -> Settings:
@@ -154,6 +179,7 @@ def load_settings(path: str | Path) -> Settings:
             max_sessions=_positive(where, org, "max_sessions", 20),
             packs=packs,
             teams=teams,
+            projects=org.get("projects", True) is True,
         )
 
     oidc = data.get("oidc", {})
@@ -176,6 +202,7 @@ def load_settings(path: str | Path) -> Settings:
         kubernetes=data.get("kubernetes", {}),
         data=data.get("data", {}),
         dev=data.get("dev", {}),
+        projects=_projects(data.get("projects", {})),
         packs={name: catalog[name] for name in enabled},
         organizations=organizations,
     )

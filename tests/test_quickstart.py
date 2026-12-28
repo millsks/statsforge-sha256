@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -41,6 +42,65 @@ def test_the_example_notebook_runs_for(user, team, saves):
     assert done.returncode == 0, done.stderr[-3000:]
     printed = json.dumps(json.loads(done.stdout)["cells"][-1]["outputs"])
     assert ("Rows saved: 1" if saves else "Not saved: You can read this library") in printed
+
+
+PROJECT = """
+from statsforge_sas import ProjectError, new_project
+print(new_project("trial", pypi=["cowsay"]))
+try:
+    new_project("broken", packages=["there-is-no-such-package"])
+except ProjectError as error:
+    print("Refused:", "there-is-no-such-package" in str(error))
+"""
+IN_PROJECT = """
+import subprocess, sys
+import cowsay
+from statsforge_sas import lib
+print("Prefix:", sys.prefix)
+print("Rows:", len(lib("fraud")["alerts"].read()), len(lib("warehouse")["regions"].read()))
+print("Added:", subprocess.run(["pixi", "add", "humanize"]).returncode)
+"""
+
+
+def test_people_can_add_packages_in_their_own_project():
+    import nbformat
+
+    steps = helpers()
+    browser, _ = steps.sign_in(URL, "ana")
+    started = steps.start(browser, URL, "ana", FRAUD)
+    base = started if isinstance(started, str) else f"{URL}/user/ana/"  # still running from the test above
+    browser.get(base + "lab", timeout=60)
+    kernels = browser.get(base + "api/kernelspecs", timeout=30).json()["kernelspecs"]
+    assert {"python3", "pixi-kernel-python3"} <= set(kernels)
+
+    environment = steps.session_environment(ROOT, "ana", FRAUD)
+    folder = Path(environment["HOME"]) / "projects" / "trial"
+    shutil.rmtree(folder.parent, ignore_errors=True)  # left by an earlier run
+    python = Path(environment["PATH"].split(":")[0]) / "python"
+    made = subprocess.run([python, "-c", PROJECT], env=environment, capture_output=True, text=True, timeout=900)
+    assert made.returncode == 0, made.stderr[-3000:]
+    assert "Refused: True" in made.stdout
+    assert not (folder.parent / "broken").exists()
+
+    # A second copy of the project, as a teammate would make from the same lock file.
+    teammate = folder.with_name("copy")
+    teammate.mkdir()
+    for name in ("pixi.toml", "pixi.lock"):
+        (teammate / name).write_text((folder / name).read_text())
+
+    for place in (folder, teammate):
+        notebook = nbformat.read(folder / "start.ipynb", as_version=4)
+        notebook.cells.append(nbformat.v4.new_code_cell(IN_PROJECT))
+        nbformat.write(notebook, place / "test.ipynb")
+        command = [python, "-m", "nbconvert", "--to", "notebook", "--execute", "--inplace", place / "test.ipynb"]
+        done = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=600)
+        assert done.returncode == 0, done.stderr[-3000:]
+        cells = json.loads((place / "test.ipynb").read_text())["cells"]
+        outputs = [output for cell in cells for output in cell.get("outputs", [])]
+        printed = "".join("".join(output.get("text", "")) for output in outputs)
+        assert str(place.resolve()) in printed
+        assert "Rows: 3 2" in printed
+        assert "Added: 0" in printed
 
 
 def test_people_without_a_team():

@@ -7,6 +7,7 @@ name = "statsforge-sas"
 version = "0.1.0.dev0"
 requires-python = ">=3.14"
 license = "Apache-2.0"
+dependencies = ["pandas", "pyarrow", "pyreadstat", "requests"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/statsforge_sas"]
