@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import unquote, urldefrag, urljoin, urlsplit
 
 import aiohttp
+from statsforge_hub.secretfiles import SecretError, SecretFiles
 from statsforge_hub.settings import PACKAGES_PORT, Source, load_settings
 from tornado import web
 from yarl import URL
@@ -312,7 +313,7 @@ def make_client() -> aiohttp.ClientSession:
 async def serve():
     settings = load_settings(os.environ["STATSFORGE_SETTINGS"])
     options = settings.package_gateway
-    hub = HubClient(os.environ["STATSFORGE_HUB_API_URL"], os.environ["STATSFORGE_DATA_API_TOKEN"])
+    hub = HubClient(os.environ["STATSFORGE_HUB_API_URL"], SecretFiles.from_environment().get("gateway-token"))
     shared = SharedSecrets(Path(os.environ.get("STATSFORGE_SOURCE_SECRETS", "/etc/statsforge-sources")))
     shared.warn(settings)
     async with make_client() as client:
@@ -323,7 +324,10 @@ async def serve():
 
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
-    asyncio.run(serve())
+    try:
+        asyncio.run(serve())
+    except SecretError as error:
+        raise SystemExit(str(error)) from None
 
 
 if __name__ == "__main__":

@@ -8,17 +8,20 @@ run="${CONTAINER_TOOL:-docker} run --rm --user 123456:0 --read-only --tmpfs /tmp
 $run "$image" sh -c 'grep -q "Red Hat Enterprise Linux 9" /etc/redhat-release /etc/os-release'
 case $kind in
 app)
+    secrets=$(mktemp -d) && trap 'rm -rf "$secrets"' EXIT
+    for name in gateway-token database-read-password database-write-password; do echo x > "$secrets/$name"; done
+    chmod 755 "$secrets" && chmod 644 "$secrets"/*
     $run "$image" python -c 'import kubespawner, oauthenticator, psycopg2, statsforge_hub.hooks, statsforge_spawners.kubernetes'
     $run "$image" jupyterhub --version
     $run "$image" configurable-http-proxy --version
     $run -v "$PWD/deploy/k8s/statsforge.toml:/etc/statsforge/statsforge.toml:ro" \
         -e STATSFORGE_SETTINGS=/etc/statsforge/statsforge.toml -e STATSFORGE_HUB_API_URL=http://hub/hub/api \
-        -e STATSFORGE_DATA_API_TOKEN=x -e STATSFORGE_DATABASE_READ_URL=postgresql://nowhere/x "$image" sh -c '
+        -v "$secrets:/etc/statsforge-secrets:ro" "$image" sh -c '
         python -m statsforge_gateway.server & sleep 8
         python -c "import urllib.request as u; print(u.urlopen(\"http://127.0.0.1:8082/health\").read())"'
     $run -v "$PWD/deploy/k8s/statsforge.toml:/etc/statsforge/statsforge.toml:ro" \
         -e STATSFORGE_SETTINGS=/etc/statsforge/statsforge.toml -e STATSFORGE_HUB_API_URL=http://hub/hub/api \
-        -e STATSFORGE_DATA_API_TOKEN=x "$image" sh -c '
+        -v "$secrets:/etc/statsforge-secrets:ro" "$image" sh -c '
         python -m statsforge_gateway.packages & sleep 6
         python -c "import urllib.request as u; print(u.urlopen(\"http://127.0.0.1:8083/health\").read())"'
     ;;

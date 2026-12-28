@@ -4,7 +4,7 @@ import re
 import tomllib
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
 
 from .claims import DEFAULT_PATTERN, EntitlementRules, is_slug
 
@@ -139,6 +139,20 @@ def _positive(where: str, data: dict, key: str, default):
     return value
 
 
+def _database_address(where: str, value) -> str:
+    """A database address without its password, because many people can read the settings file."""
+    if value is None:
+        return ""
+    parts = urlsplit(value) if isinstance(value, str) else None
+    if parts and parts.scheme == "sqlite" and where == "hub.database_url":
+        return value
+    if not parts or parts.scheme != "postgresql" or not parts.hostname or not parts.username:
+        raise SettingsError(f"{where}: use an address such as postgresql://user@db.example.com:5432/statsforge")
+    if parts.password is not None or "password" in dict(parse_qsl(parts.query, keep_blank_values=True)):
+        raise SettingsError(f"{where}: take the password out, and put it in a file. See docs/guides/secrets.md")
+    return value
+
+
 def _library(where: str, library: dict, app_schema: str) -> dict:
     kind = library.get("kind")
     if kind == "sas":
@@ -227,6 +241,10 @@ def load_settings(path: str | Path) -> Settings:
     app_schema = hub["db_schema"]
     if not isinstance(app_schema, str) or not re.fullmatch(r"[a-z_][a-z0-9_]{0,62}", app_schema):
         raise SettingsError("hub.db_schema: use lowercase letters, numbers and underscores")
+    gateway = dict(data.get("data", {}))
+    hub["database_url"] = _database_address("hub.database_url", hub.get("database_url"))
+    for name in ("database_read_url", "database_write_url"):
+        gateway[name] = _database_address(f"data.{name}", gateway.get(name))
     catalog = load_packs(path.parent / hub.get("packs_dir", "packs"))
 
     enabled = data.get("platform", {}).get("packs", [])
@@ -292,7 +310,7 @@ def load_settings(path: str | Path) -> Settings:
         oidc=oidc,
         entitlements=entitlements,
         kubernetes=data.get("kubernetes", {}),
-        data=data.get("data", {}),
+        data=gateway,
         dev=data.get("dev", {}),
         projects=_projects(data.get("projects", {}), sources),
         package_gateway=package_gateway,

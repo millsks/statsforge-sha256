@@ -6,6 +6,8 @@ import logging
 import os
 import tempfile
 
+from psycopg.conninfo import make_conninfo
+from statsforge_hub.secretfiles import SecretError, SecretFiles
 from statsforge_hub.settings import GATEWAY_PORT, load_settings
 from tornado import web
 
@@ -127,16 +129,32 @@ def make_app(settings, hub, database, max_bytes=2 << 30) -> web.Application:
     )
 
 
+def addresses(options: dict, secrets: SecretFiles):
+    """Functions that add the current password to the read and write addresses."""
+
+    def with_password(url: str, name: str):
+        if not url:
+            return None
+        secrets.get(name)  # stop now if it's missing, not when someone needs data
+        return lambda: make_conninfo(url, password=secrets.get(name))
+
+    if not options["database_read_url"]:
+        raise SecretError("Set data.database_read_url in the settings file.")
+    return (
+        with_password(options["database_read_url"], "database-read-password"),
+        with_password(options["database_write_url"], "database-write-password"),
+    )
+
+
 async def serve():
-    settings = load_settings(os.environ["STATSFORGE_SETTINGS"])
+    settings, secrets = load_settings(os.environ["STATSFORGE_SETTINGS"]), SecretFiles.from_environment()
     options = settings.data
     database = Database(
-        os.environ["STATSFORGE_DATABASE_READ_URL"],
-        os.environ.get("STATSFORGE_DATABASE_WRITE_URL", ""),
+        *addresses(options, secrets),
         max_connections=options.get("max_connections", 10),
         statement_seconds=options.get("statement_seconds", 300),
     )
-    hub = HubClient(os.environ["STATSFORGE_HUB_API_URL"], os.environ["STATSFORGE_DATA_API_TOKEN"])
+    hub = HubClient(os.environ["STATSFORGE_HUB_API_URL"], secrets.get("gateway-token"))
     app = make_app(settings, hub, database, options.get("max_transfer_mb", 2048) << 20)
     app.listen(options.get("port", GATEWAY_PORT), address=options.get("listen", "127.0.0.1"))
     try:
@@ -147,7 +165,10 @@ async def serve():
 
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
-    asyncio.run(serve())
+    try:
+        asyncio.run(serve())
+    except SecretError as error:
+        raise SystemExit(str(error)) from None
 
 
 if __name__ == "__main__":

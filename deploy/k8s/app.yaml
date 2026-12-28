@@ -1,5 +1,5 @@
 # The whole application: one image, one Deployment, four containers.
-# Separate containers let each part hold only its own secrets.
+# Separate containers let each part hold only its own secrets. See docs/guides/secrets.md.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -31,10 +31,10 @@ spec:
             - --api-port=8001
             - --default-target=http://127.0.0.1:8081
             - --error-target=http://127.0.0.1:8081/hub/error
-          env:
+          env: # the proxy can't read its token from a file
             - name: CONFIGPROXY_AUTH_TOKEN
               valueFrom:
-                secretKeyRef: { name: statsforge-hub, key: CONFIGPROXY_AUTH_TOKEN }
+                secretKeyRef: { name: statsforge-internal, key: proxy-token }
           ports:
             - { name: web, containerPort: 8000 }
           readinessProbe:
@@ -54,10 +54,6 @@ spec:
           env:
             - { name: STATSFORGE_SETTINGS, value: /etc/statsforge/statsforge.toml }
             - { name: STATSFORGE_RUN_DIR, value: /run/statsforge }
-          envFrom:
-            # STATSFORGE_DB_URL, STATSFORGE_OIDC_CLIENT_SECRET, JUPYTERHUB_CRYPT_KEY,
-            # JPY_COOKIE_SECRET, CONFIGPROXY_AUTH_TOKEN and STATSFORGE_DATA_API_TOKEN
-            - secretRef: { name: statsforge-hub }
           ports:
             - { name: hub, containerPort: 8081 }
           readinessProbe:
@@ -68,6 +64,7 @@ spec:
           securityContext: *locked
           volumeMounts:
             - { name: settings, mountPath: /etc/statsforge }
+            - { name: hub-secrets, mountPath: /etc/statsforge-secrets, readOnly: true }
             - { name: run, mountPath: /run/statsforge }
             - { name: hub-tmp, mountPath: /tmp }
             - { name: kubernetes-token, mountPath: /var/run/secrets/kubernetes.io/serviceaccount, readOnly: true }
@@ -78,12 +75,6 @@ spec:
           env:
             - { name: STATSFORGE_SETTINGS, value: /etc/statsforge/statsforge.toml }
             - { name: STATSFORGE_HUB_API_URL, value: "http://127.0.0.1:8081/hub/api" }
-            - name: STATSFORGE_DATA_API_TOKEN
-              valueFrom:
-                secretKeyRef: { name: statsforge-hub, key: STATSFORGE_DATA_API_TOKEN }
-          envFrom:
-            # STATSFORGE_DATABASE_READ_URL and STATSFORGE_DATABASE_WRITE_URL
-            - secretRef: { name: statsforge-data }
           ports:
             - { name: data, containerPort: 8082 }
           # Not a readiness check, so a gateway problem restarts it without taking sign-in down.
@@ -96,6 +87,7 @@ spec:
           securityContext: *locked
           volumeMounts:
             - { name: settings, mountPath: /etc/statsforge }
+            - { name: gateway-secrets, mountPath: /etc/statsforge-secrets, readOnly: true }
             - { name: gateway-tmp, mountPath: /tmp }
 
         - name: packages # the only container that can sign in to package repositories
@@ -105,9 +97,6 @@ spec:
             - { name: STATSFORGE_SETTINGS, value: /etc/statsforge/statsforge.toml }
             - { name: STATSFORGE_HUB_API_URL, value: "http://127.0.0.1:8081/hub/api" }
             - { name: STATSFORGE_SOURCE_SECRETS, value: /etc/statsforge-sources }
-            - name: STATSFORGE_DATA_API_TOKEN
-              valueFrom:
-                secretKeyRef: { name: statsforge-hub, key: STATSFORGE_DATA_API_TOKEN }
           ports:
             - { name: packages, containerPort: 8083 }
           livenessProbe:
@@ -119,9 +108,31 @@ spec:
           securityContext: *locked
           volumeMounts:
             - { name: settings, mountPath: /etc/statsforge }
+            - { name: packages-secrets, mountPath: /etc/statsforge-secrets, readOnly: true }
             - { name: source-secrets, mountPath: /etc/statsforge-sources, readOnly: true }
             - { name: packages-tmp, mountPath: /tmp }
       volumes:
+        # Each container mounts only its own. Kubernetes updates these files when a Secret changes.
+        - name: hub-secrets
+          projected:
+            sources:
+              - secret: { name: statsforge-hub }
+              - secret:
+                  name: statsforge-internal
+                  items: [{ key: proxy-token, path: proxy-token }, { key: gateway-token, path: gateway-token }]
+        - name: gateway-secrets
+          projected:
+            sources:
+              - secret: { name: statsforge-data }
+              - secret:
+                  name: statsforge-internal
+                  items: [{ key: gateway-token, path: gateway-token }]
+        - name: packages-secrets
+          projected:
+            sources:
+              - secret:
+                  name: statsforge-internal
+                  items: [{ key: gateway-token, path: gateway-token }]
         # One key per source with sign_in = "shared", named after the source. Changes apply without a restart.
         - name: source-secrets
           secret: { secretName: statsforge-sources, optional: true }

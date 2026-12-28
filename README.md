@@ -62,6 +62,7 @@ To see access being removed, edit `.dev/users.json` while a session is running, 
 - [Entitlements](docs/guides/entitlements.md): match your IdP's names
 - [Processes and ports](docs/guides/processes-and-ports.md): what runs, what it listens on and who connects
 - [Database](docs/guides/database.md): schemas, roles and grants
+- [Secrets](docs/guides/secrets.md): where passwords and keys go, and how to change them
 - [Projects](docs/guides/projects.md): add packages for yourself or your team
 - [Package sources](docs/guides/package-sources.md): private channels, passwords and who can use them
 - [Packs](docs/guides/packs.md): make your own

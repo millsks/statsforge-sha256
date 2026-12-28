@@ -7,6 +7,7 @@ spawner = "local"
 allow_insecure_local_sessions = true  # every session runs as you; never use this on a server
 stop_sessions_on_exit = true
 sessions_per_user = 4
+database_url = "postgresql://statsforge_hub@127.0.0.1:5433/statsforge"
 db_schema = "statsforge"  # where the hub keeps its own tables; no team library may use it
 recheck_access_seconds = 300
 
@@ -20,15 +21,16 @@ username_claim = "sub"
 entitlements_claim = "entitlements"
 entitlements_pattern = "statsforge:{organization}:{team}:{role}"
 
-# The gateway is the only part that can sign in to the team database. It uses the read role in
-# STATSFORGE_DATABASE_READ_URL, and the read/write role in STATSFORGE_DATABASE_WRITE_URL for saves.
-# Claims decide what each request may reach.
+# The gateway is the only part that can sign in to the team database. It uses one role to read and
+# another to save. Claims decide what each request may reach.
 [data]
 url = "http://127.0.0.1:8082"
 port = 8082
+database_read_url = "postgresql://statsforge_read@127.0.0.1:5433/statsforge"
+database_write_url = "postgresql://statsforge_write@127.0.0.1:5433/statsforge"
 
 [dev]
-database_port = 5433
+start_database = true  # false to use another server at the addresses above
 starter_files = "examples/notebooks"  # copied into each new home folder
 
 [platform]

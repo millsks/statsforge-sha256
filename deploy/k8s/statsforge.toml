@@ -3,6 +3,7 @@
 [hub]
 public_url = "https://statsforge.example.com"
 packs_dir = "/app/packs"
+database_url = "postgresql://statsforge_hub@db.example.com:5432/statsforge?sslmode=require"
 spawner = "kubernetes"
 
 [oidc]
@@ -24,6 +25,8 @@ home_size = "10Gi"
 
 [data]
 url = "http://statsforge:8082"
+database_read_url = "postgresql://statsforge_read@db.example.com:5432/statsforge?sslmode=require"
+database_write_url = "postgresql://statsforge_write@db.example.com:5432/statsforge?sslmode=require"
 listen = "0.0.0.0"
 
 [platform]

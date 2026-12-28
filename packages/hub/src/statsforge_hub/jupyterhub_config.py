@@ -4,8 +4,9 @@ import os
 from pathlib import Path
 
 from statsforge_hub.auth import StatsforgeAuthenticator
-from statsforge_hub.dburl import check_schema, in_schema
+from statsforge_hub.dburl import check_schema, in_schema, with_password
 from statsforge_hub.hooks import make_apply_user_options, make_options_form, options_from_form
+from statsforge_hub.secretfiles import SecretError, SecretFiles
 from statsforge_hub.settings import HUB_PORT, PROXY_API_PORT, WEB_PORT, load_settings
 
 c = get_config()  # noqa: F821
@@ -13,15 +14,29 @@ c = get_config()  # noqa: F821
 settings = load_settings(os.environ["STATSFORGE_SETTINGS"])
 hub, oidc = settings.hub, settings.oidc
 
-if not os.environ.get("JUPYTERHUB_CRYPT_KEY"):
-    raise SystemExit("Set JUPYTERHUB_CRYPT_KEY. Access rechecks need encrypted sign-in state.")
+try:
+    secrets = SecretFiles.from_environment()
+    # Access rechecks need encrypted sign-in state. The first key encrypts, and the others still decrypt.
+    c.CryptKeeper.keys = secrets.lines("crypt-keys")
+    c.JupyterHub.cookie_secret = bytes.fromhex(secrets.get("cookie-secret"))
+    c.ConfigurableHTTPProxy.auth_token = secrets.get("proxy-token")
+    c.StatsforgeAuthenticator.client_secret = secrets.get("oidc-client-secret")
+    gateway_token = secrets.get("gateway-token")
+    if not hub["database_url"]:
+        raise SecretError("Set hub.database_url in the settings file.")
+    database_url = with_password(hub["database_url"], lambda: secrets.get("hub-database-password"))
+except SecretError as error:
+    raise SystemExit(str(error)) from None
+except ValueError:
+    raise SystemExit("The 'cookie-secret' secret isn't hexadecimal. Make one with `openssl rand -hex 32`.") from None
+c.StatsforgeAuthenticator.read_client_secret = lambda: secrets.get("oidc-client-secret")
 
 # Hub
 c.JupyterHub.bind_url = hub.get("bind_url", f"http://:{WEB_PORT}")
 internal_port = hub.get("internal_port", HUB_PORT)  # sessions talk to the hub here
 c.JupyterHub.hub_port = internal_port
 c.ConfigurableHTTPProxy.api_url = f"http://127.0.0.1:{hub.get('proxy_api_port', PROXY_API_PORT)}"
-c.JupyterHub.db_url = in_schema(os.environ.get("STATSFORGE_DB_URL", "sqlite:///jupyterhub.sqlite"), hub["db_schema"])
+c.JupyterHub.db_url = in_schema(database_url, hub["db_schema"])
 check_schema(c.JupyterHub.db_url, hub["db_schema"])
 c.JupyterHub.allow_named_servers = True
 c.JupyterHub.named_server_limit_per_user = hub.get("sessions_per_user", 4)
@@ -30,7 +45,6 @@ c.JupyterHub.cleanup_servers = hub.get("stop_sessions_on_exit", False)
 # Sign-in
 c.JupyterHub.authenticator_class = StatsforgeAuthenticator
 c.StatsforgeAuthenticator.client_id = oidc["client_id"]
-c.StatsforgeAuthenticator.client_secret = os.environ["STATSFORGE_OIDC_CLIENT_SECRET"]
 c.StatsforgeAuthenticator.oauth_callback_url = hub["public_url"].rstrip("/") + "/hub/oauth_callback"
 c.StatsforgeAuthenticator.authorize_url = oidc["authorize_url"]
 c.StatsforgeAuthenticator.token_url = oidc["token_url"]
@@ -49,11 +63,10 @@ c.Authenticator.refresh_pre_spawn = True
 c.Authenticator.auth_refresh_strict = True
 
 # The data gateway asks the hub who is calling and which team their session belongs to.
-if token := os.environ.get("STATSFORGE_DATA_API_TOKEN"):
-    c.JupyterHub.services = [{"name": "data-gateway", "api_token": token}]
-    c.JupyterHub.load_roles = [
-        {"name": "data-gateway", "scopes": ["read:users:groups", "read:servers"], "services": ["data-gateway"]}
-    ]
+c.JupyterHub.services = [{"name": "data-gateway", "api_token": gateway_token}]
+c.JupyterHub.load_roles = [
+    {"name": "data-gateway", "scopes": ["read:users:groups", "read:servers"], "services": ["data-gateway"]}
+]
 
 # Sessions
 c.Spawner.options_form = make_options_form(settings)
@@ -84,5 +97,4 @@ else:
     raise SystemExit(f"Unknown spawner {target!r}. Use 'local' or 'kubernetes'.")
 
 config_dir = Path(os.environ.get("STATSFORGE_RUN_DIR", "."))
-c.JupyterHub.cookie_secret_file = str(config_dir / "cookie_secret")
 c.ConfigurableHTTPProxy.pid_file = str(config_dir / "proxy.pid")

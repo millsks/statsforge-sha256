@@ -15,10 +15,18 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import devidp
-from .localdb import HUB, READER, WRITER, LocalDatabase, secret
+from .localdb import HUB, PASSWORD_FILES, READER, WRITER, LocalDatabase, secret
 from .project import ProjectError
 
-HUB_SECRETS = {"JUPYTERHUB_CRYPT_KEY", "STATSFORGE_OIDC_CLIENT_SECRET", "STATSFORGE_DB_URL"}
+# Where earlier copies kept these. Moving them keeps saved connections working.
+OLD_FILES = {
+    f"run/password_{HUB}": PASSWORD_FILES[HUB],
+    f"run/password_{READER}": PASSWORD_FILES[READER],
+    f"run/password_{WRITER}": PASSWORD_FILES[WRITER],
+    "run/crypt_key": "secrets/hub/crypt-keys",
+    "run/cookie_secret": "secrets/hub/cookie-secret",
+    "run/data_token": "secrets/hub/gateway-token",
+}
 RELOADED = {"hub": ("statsforge_hub", "statsforge_spawners"), "gateway": ("statsforge_hub", "statsforge_gateway")}
 RELOADED["packages"] = RELOADED["gateway"]
 
@@ -49,9 +57,9 @@ class Project:
         self.hub_port = hub.get("internal_port", HUB_PORT)
         self.data_port = self.settings.data.get("port", GATEWAY_PORT)
         self.packages_port = self.settings.package_gateway.get("port", PACKAGES_PORT)
-        self.database = LocalDatabase(root, self.settings.dev.get("database_port", 5433))
-        # A developer can use another server instead by setting these addresses.
-        self.own_database = bool(os.environ.get("STATSFORGE_DATABASE_READ_URL"))
+        # A developer can use another server instead, by turning this off and changing the addresses.
+        self.own_database = self.settings.dev.get("start_database", True) is not True
+        self.database = None if self.own_database else LocalDatabase(root, self._database_port())
         self.ports = {
             "the web page": urlsplit(self.public_url).port,
             "the proxy": hub.get("proxy_api_port", PROXY_API_PORT),
@@ -63,9 +71,37 @@ class Project:
         if not self.own_database:
             self.ports["PostgreSQL"] = self.database.port
 
+    def _database_port(self) -> int:
+        """The addresses decide the port. They have to match the server and roles that this makes."""
+        options = self.settings.hub | self.settings.data
+        port = urlsplit(options["database_read_url"]).port or 5432
+        expected = {"database_url": HUB, "database_read_url": READER, "database_write_url": WRITER}
+        for name, role in expected.items():
+            if options[name] != LocalDatabase.url(role, port):
+                raise ProjectError(
+                    f"statsforge.toml: with start_database = true, {name} has to be {LocalDatabase.url(role, port)}. "
+                    "To use your own server, set start_database = false."
+                )
+        return port
+
+    def prepare_secrets(self):
+        """One folder for each part, holding only what it needs. The hub never sees team data's passwords."""
+        folder = self.root / ".dev"
+        for old, new in OLD_FILES.items():
+            if (folder / old).exists() and not (folder / new).exists():
+                (folder / new).parent.mkdir(parents=True, exist_ok=True)
+                (folder / old).rename(folder / new)
+        hub = folder / "secrets" / "hub"
+        for name in ("crypt-keys", "cookie-secret", "proxy-token", "gateway-token"):
+            secret(hub / name)
+        _private(hub / "oidc-client-secret", devidp.CLIENT_SECRET)
+        for part in ("gateway", "packages"):
+            _private(folder / "secrets" / part / "gateway-token", secret(hub / "gateway-token"))
+
     def prepare_database(self):
         teams = [team for organization in self.settings.organizations.values() for team in organization.teams.values()]
         schemas = {library["schema"] for team in teams for library in team.libraries.values() if "schema" in library}
+        self.prepare_secrets()  # first, so passwords from an earlier copy are kept
         self.database.start()
         self.database.prepare(self.settings.hub["db_schema"], schemas, self.root / "examples" / "database")
 
@@ -85,6 +121,12 @@ class Project:
             if ours and process.pid not in mine:
                 found.append(process)
         return found
+
+
+def _private(path: Path, value: str):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.touch(mode=0o600)
+    path.write_text(value)
 
 
 def _free(port: int) -> bool:
@@ -143,7 +185,7 @@ def stop(root: Path) -> bool:
             process.terminate()
     for process in psutil.wait_procs(left, timeout=10)[1]:
         process.kill()
-    database = project.database.installed and project.database.running
+    database = project.database and project.database.installed and project.database.running
     if database:
         project.database.stop()
     return bool(main or left or database)
@@ -198,25 +240,19 @@ async def _serve(project: Project, reload: bool) -> int:
         **os.environ,
         "STATSFORGE_SETTINGS": str(project.root / "statsforge.toml"),
         "STATSFORGE_RUN_DIR": str(run),
-        "STATSFORGE_OIDC_CLIENT_SECRET": devidp.CLIENT_SECRET,
-        "STATSFORGE_DATA_API_TOKEN": secret(run / "data_token"),
-        "JUPYTERHUB_CRYPT_KEY": secret(run / "crypt_key"),
+        "STATSFORGE_HUB_API_URL": f"http://127.0.0.1:{project.hub_port}/hub/api",
     }
-    if project.own_database:
-        env.setdefault("STATSFORGE_DB_URL", f"sqlite:///{run / 'jupyterhub.sqlite'}")
-    else:
+    project.prepare_secrets()
+    if not project.own_database:
         say("Starting PostgreSQL")
         project.prepare_database()
-        env["STATSFORGE_DB_URL"] = project.database.url(HUB, "+psycopg2")
-        env["STATSFORGE_DATABASE_READ_URL"] = project.database.url(READER)
-        env["STATSFORGE_DATABASE_WRITE_URL"] = project.database.url(WRITER)
 
-    # Each part gets only the secrets it needs: the hub never sees team data, or the gateway the IdP.
-    hub_env = {name: value for name, value in env.items() if not name.startswith("STATSFORGE_DATABASE_")}
-    gateway_env = {name: value for name, value in env.items() if name not in HUB_SECRETS}
-    gateway_env["STATSFORGE_HUB_API_URL"] = f"http://127.0.0.1:{project.hub_port}/hub/api"
-    packages_env = {name: value for name, value in gateway_env.items() if "DATABASE" not in name}
-    packages_env["STATSFORGE_SOURCE_SECRETS"] = str(project.root / ".dev" / "secrets" / "sources")
+    # Only folder names go in the environment. Each part gets its own.
+    secrets = project.root / ".dev" / "secrets"
+    hub_env = env | {"STATSFORGE_SECRETS": str(secrets / "hub")}
+    gateway_env = env | {"STATSFORGE_SECRETS": str(secrets / "gateway")}
+    packages_env = env | {"STATSFORGE_SECRETS": str(secrets / "packages")}
+    packages_env["STATSFORGE_SOURCE_SECRETS"] = str(secrets / "sources")
     config = str(files("statsforge_hub") / "jupyterhub_config.py")
     commands = {
         "hub": ((sys.executable, "-m", "jupyterhub", "-f", config), hub_env, f"{project.public_url}/hub/health"),
