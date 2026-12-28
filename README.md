@@ -9,6 +9,10 @@ An open-source, multi-tenant Python analytics platform for teams moving off SAS.
 
 This is an early skeleton. It isn't ready for real data.
 
+![A notebook reads a SAS file and a database table, runs SQL, and saves the result for the team](docs/demos/use-data.gif)
+
+All of the data is made up. [See more examples](docs/demos/README.md), such as scanning SAS programs and checking results against SAS.
+
 ## Run it
 
 You need Linux or macOS on Apple silicon, and [Pixi](https://pixi.sh) 0.87. You don't need containers or a database server. On Windows, see the [development guide](docs/guides/development.md).
@@ -50,6 +54,7 @@ To see access being removed, edit `.dev/users.json` while a session is running, 
 
 ## Documentation
 
+- [Demos](docs/demos/README.md): short recordings of what people can do
 - [Meet Statsforge](docs/infographics/README.md): a visual overview for people new to the project
 - [Architecture](docs/architecture/README.md): how it works and why
 - [Decision log](docs/decisions/README.md): what is settled and what is open
@@ -75,7 +80,8 @@ To see access being removed, edit `.dev/users.json` while a session is running, 
 | `packages/cli` | The `statsforge` command, the SAS program scanner and the test IdP |
 | `packages/labext` | JupyterLab extensions (empty) |
 | `packs` | One manifest per software pack |
-| `docs` | Architecture, decisions, guides and infographics |
+| `demos` | Scripts that make the recordings |
+| `docs` | Architecture, decisions, guides, demos and infographics |
 | `images` | The logo as SVG, PNG and JPEG |
 | `deploy` | Kubernetes manifests, the image build and bare-metal notes |
 

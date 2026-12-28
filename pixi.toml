@@ -100,6 +100,20 @@ statsforge-cli = { path = "packages/cli", editable = true }
 [feature.postgres17.dependencies]
 postgresql = "17.*"
 
+# Records the short videos in docs/demos. Kept apart, so none of it reaches an image.
+[feature.demos]
+platforms = ["linux-64", "linux-aarch64", "mac"]
+
+[feature.demos.dependencies]
+python = "3.14.*"
+vhs = "2.*"
+ttyd = "*"
+ffmpeg = "*"
+playwright-python = "*"
+
+[feature.demos.tasks]
+record = { cmd = "python demos/record.py", description = "Record the demo videos again" }
+
 [environments]
 default = { features = ["py314", "hub", "gateway", "session", "dev"] }
 # Everything except the hub, for working on Windows without WSL.
@@ -111,6 +125,7 @@ data-engineering = { features = ["py314", "session", "data-engineering"] }
 visualization = { features = ["py314", "session", "visualization"] }
 py315 = { features = ["py315", "hub", "gateway", "session", "dev"] }
 postgres17 = { features = ["postgres17"], no-default-feature = true }
+demos = { features = ["demos"], no-default-feature = true }
 data-science-py315 = { features = ["py315", "session", "data-science"] }
 
 

@@ -56,6 +56,24 @@ jobs:
       - if: failure()
         run: cat dev.log
 
+  # Records every demo from its script, so an example that stops working is noticed.
+  demos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: prefix-dev/setup-pixi@v0.11.4
+        with:
+          pixi-version: v0.87.0
+          locked: true
+          environments: default demos data-science postgres17
+      - run: pixi run -e demos record --no-sandbox --to "$RUNNER_TEMP/demos"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: demos
+          path: ${{ runner.temp }}/demos
+          retention-days: 7
+
   # Everything except the hub, natively on Windows.
   windows:
     runs-on: windows-latest
