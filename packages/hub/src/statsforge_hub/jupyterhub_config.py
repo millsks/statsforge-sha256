@@ -77,9 +77,9 @@ elif target == "kubernetes":
 
     c.JupyterHub.spawner_class = TeamKubeSpawner
     c.JupyterHub.hub_bind_url = f"http://:{internal_port}"
-    c.JupyterHub.hub_connect_url = settings.kubernetes.get("hub_url", "http://statsforge-hub:8081")
+    c.JupyterHub.hub_connect_url = settings.kubernetes.get("hub_url", "http://statsforge:8081")
     c.ConfigurableHTTPProxy.should_start = False
-    c.ConfigurableHTTPProxy.api_url = settings.kubernetes.get("proxy_api_url", "http://statsforge-proxy:8001")
+    c.ConfigurableHTTPProxy.api_url = settings.kubernetes.get("proxy_api_url", "http://127.0.0.1:8001")
 else:
     raise SystemExit(f"Unknown spawner {target!r}. Use 'local' or 'kubernetes'.")
 

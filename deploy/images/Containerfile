@@ -1,7 +1,8 @@
 # Build one image per Pixi environment, from the repository root:
-#   podman build -f deploy/images/Containerfile --build-arg ENVIRONMENT=hub -t statsforge-hub:dev .
-#   podman build -f deploy/images/Containerfile --build-arg ENVIRONMENT=gateway -t statsforge-gateway:dev .
+#   podman build -f deploy/images/Containerfile -t statsforge:dev .
 #   podman build -f deploy/images/Containerfile --build-arg ENVIRONMENT=data-science -t data-science:dev .
+#
+# The default is the application: hub, proxy and data gateway. The others are packs.
 #
 # UBI 9 supplies only the operating system. Python and every package come from pixi.lock.
 # Set BASE to use your own copy of UBI 9.
@@ -11,7 +12,7 @@ ARG PIXI=ghcr.io/prefix-dev/pixi:0.87.0
 FROM ${PIXI} AS pixi
 
 FROM ${BASE} AS build
-ARG ENVIRONMENT
+ARG ENVIRONMENT=app
 COPY --from=pixi /usr/local/bin/pixi /usr/local/bin/pixi
 WORKDIR /app
 COPY pixi.toml pixi.lock LICENSE ./

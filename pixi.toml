@@ -34,7 +34,7 @@ statsforge-hub = { path = "packages/hub", editable = true }
 statsforge-spawners = { path = "packages/spawners", editable = true }
 
 # --- Data gateway -----------------------------------------------------------
-# Separate from the hub, so the hub never needs the team database's credential.
+# Runs as its own process, so the hub never needs the team database's credential.
 
 [feature.gateway.dependencies]
 psycopg = "3.*"
@@ -99,8 +99,8 @@ postgresql = "17.*"
 default = { features = ["py314", "hub", "gateway", "session", "dev"] }
 # Everything except the hub, for working on Windows without WSL.
 windows = { features = ["py314", "gateway", "session", "dev"] }
-hub = { features = ["py314", "hub"] }
-gateway = { features = ["py314", "gateway"] }
+# What the application image contains: the hub, its proxy and the data gateway.
+app = { features = ["py314", "hub", "gateway"] }
 data-science = { features = ["py314", "session", "data-science"] }
 data-engineering = { features = ["py314", "session", "data-engineering"] }
 visualization = { features = ["py314", "session", "visualization"] }

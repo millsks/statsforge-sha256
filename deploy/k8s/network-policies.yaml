@@ -1,4 +1,4 @@
-# Sessions accept traffic only from the proxy and the hub, so one session can't reach another.
+# Sessions accept traffic only from the application, so one session can't reach another.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -10,55 +10,24 @@ spec:
   ingress:
     - from:
         - podSelector:
-            matchExpressions:
-              - { key: statsforge.dev/component, operator: In, values: [proxy, hub] }
+            matchLabels: { statsforge.dev/component: app }
 ---
+# Anyone may reach the web port. Only sessions and the application itself may reach the hub and gateway.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: hub
+  name: app
 spec:
   podSelector:
-    matchLabels: { statsforge.dev/component: hub }
-  policyTypes: [Ingress]
-  ingress:
-    - from:
-        - podSelector:
-            matchExpressions:
-              - { key: statsforge.dev/component, operator: In, values: [proxy, session, data-gateway] }
-      ports:
-        - { port: 8081 }
----
-# Anyone may reach the web port. Only the hub may change routes.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: proxy
-spec:
-  podSelector:
-    matchLabels: { statsforge.dev/component: proxy }
+    matchLabels: { statsforge.dev/component: app }
   policyTypes: [Ingress]
   ingress:
     - ports:
         - { port: 8000 }
     - from:
         - podSelector:
-            matchLabels: { statsforge.dev/component: hub }
+            matchExpressions:
+              - { key: statsforge.dev/component, operator: In, values: [app, session] }
       ports:
-        - { port: 8001 }
----
-# Only sessions may ask the data gateway for data.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: data-gateway
-spec:
-  podSelector:
-    matchLabels: { statsforge.dev/component: data-gateway }
-  policyTypes: [Ingress]
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels: { statsforge.dev/component: session }
-      ports:
+        - { port: 8081 }
         - { port: 8082 }

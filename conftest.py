@@ -1,9 +1,11 @@
 """A real PostgreSQL 17 for tests: `pixi install -e postgres17`, or set STATSFORGE_TEST_POSTGRES_URL."""
 
 import os
+import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -40,10 +42,14 @@ def postgres_server(tmp_path_factory):
         return
     if not (BIN / f"initdb{EXE}").exists() or (not WINDOWS and os.geteuid() == 0):
         pytest.skip("needs the postgres17 environment and a user other than root")
-    data = tmp_path_factory.mktemp("pg")
     with socket.socket() as free:
         free.bind(("127.0.0.1", 0))
         port = free.getsockname()[1]
+    if WINDOWS:
+        # PostgreSQL drops administrator rights, so it can't enter pytest's private folder.
+        data = Path(tempfile.gettempdir()) / f"statsforge-postgres-{port}"
+    else:
+        data = tmp_path_factory.mktemp("pg")
     # The environment's own folder has to come first on PATH, so Windows finds its libraries.
     environment = {**os.environ, "PATH": f"{BIN}{os.pathsep}{os.environ['PATH']}"}
     create = [BIN / f"initdb{EXE}", "-D", data, "-A", "trust", "-U", "postgres", "-E", "UTF8", "--locale=C"]
@@ -57,6 +63,7 @@ def postgres_server(tmp_path_factory):
     subprocess.run([*control, "-o", options, "start"], check=True, stdout=subprocess.DEVNULL, env=environment)
     yield f"postgresql://postgres@127.0.0.1:{port}/postgres"
     subprocess.run([*control, "-m", "fast", "stop"], check=True, stdout=subprocess.DEVNULL, env=environment)
+    shutil.rmtree(data, ignore_errors=True)
 
 
 @pytest.fixture(scope="module")

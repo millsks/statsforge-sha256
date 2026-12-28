@@ -49,8 +49,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { environment: hub, kind: hub }
-          - { environment: gateway, kind: gateway }
+          - { environment: app, kind: app }
           - { environment: data-science, kind: pack }
     runs-on: ubuntu-latest
     steps:

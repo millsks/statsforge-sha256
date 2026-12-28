@@ -7,7 +7,7 @@
 | Windows with WSL 2 | Yes, inside WSL | Yes, inside WSL |
 | Windows without WSL | No | Yes |
 
-JupyterHub doesn't run on Windows, so anything that starts the hub needs Linux. WSL 2 gives Windows developers a real Linux system, which also matches production most closely.
+"The hub" is the Statsforge package in `packages/hub`. It is built on [JupyterHub](https://jupyterhub.readthedocs.io), which doesn't support Windows, so anything that starts the hub needs Linux or macOS. WSL 2 gives Windows developers a real Linux system, which also matches production most closely.
 
 ## Windows with WSL 2
 
