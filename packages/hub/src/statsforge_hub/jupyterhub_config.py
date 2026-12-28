@@ -1,0 +1,88 @@
+"""JupyterHub configuration, driven by the file in STATSFORGE_SETTINGS."""
+
+import os
+from pathlib import Path
+
+from statsforge_hub.auth import StatsforgeAuthenticator
+from statsforge_hub.dburl import check_schema, in_schema
+from statsforge_hub.hooks import make_apply_user_options, make_options_form, options_from_form
+from statsforge_hub.settings import load_settings
+
+c = get_config()  # noqa: F821
+
+settings = load_settings(os.environ["STATSFORGE_SETTINGS"])
+hub, oidc = settings.hub, settings.oidc
+
+if not os.environ.get("JUPYTERHUB_CRYPT_KEY"):
+    raise SystemExit("Set JUPYTERHUB_CRYPT_KEY. Access rechecks need encrypted sign-in state.")
+
+# Hub
+c.JupyterHub.bind_url = hub.get("bind_url", "http://:8000")
+internal_port = hub.get("internal_port", 8081)  # sessions talk to the hub here
+c.JupyterHub.hub_port = internal_port
+c.ConfigurableHTTPProxy.api_url = f"http://127.0.0.1:{hub.get('proxy_api_port', 8001)}"
+c.JupyterHub.db_url = in_schema(os.environ.get("STATSFORGE_DB_URL", "sqlite:///jupyterhub.sqlite"), hub["db_schema"])
+check_schema(c.JupyterHub.db_url, hub["db_schema"])
+c.JupyterHub.allow_named_servers = True
+c.JupyterHub.named_server_limit_per_user = hub.get("sessions_per_user", 4)
+c.JupyterHub.cleanup_servers = hub.get("stop_sessions_on_exit", False)
+
+# Sign-in
+c.JupyterHub.authenticator_class = StatsforgeAuthenticator
+c.StatsforgeAuthenticator.client_id = oidc["client_id"]
+c.StatsforgeAuthenticator.client_secret = os.environ["STATSFORGE_OIDC_CLIENT_SECRET"]
+c.StatsforgeAuthenticator.oauth_callback_url = hub["public_url"].rstrip("/") + "/hub/oauth_callback"
+c.StatsforgeAuthenticator.authorize_url = oidc["authorize_url"]
+c.StatsforgeAuthenticator.token_url = oidc["token_url"]
+c.StatsforgeAuthenticator.userdata_url = oidc["userinfo_url"]
+c.StatsforgeAuthenticator.username_claim = oidc.get("username_claim", "sub")
+c.StatsforgeAuthenticator.scope = oidc.get("scopes", ["openid", "profile"])
+c.StatsforgeAuthenticator.entitlements_claim = oidc.get("entitlements_claim", "entitlements")
+c.StatsforgeAuthenticator.entitlements = settings.entitlements
+c.StatsforgeAuthenticator.login_service = oidc.get("title", "single sign-on")
+
+# Access is rechecked on a timer and before each launch, and stale access is refused.
+c.Authenticator.manage_groups = True
+c.Authenticator.enable_auth_state = True
+c.Authenticator.auth_refresh_age = hub.get("recheck_access_seconds", 300)
+c.Authenticator.refresh_pre_spawn = True
+c.Authenticator.auth_refresh_strict = True
+
+# The data gateway asks the hub who is calling and which team their session belongs to.
+if token := os.environ.get("STATSFORGE_DATA_API_TOKEN"):
+    c.JupyterHub.services = [{"name": "data-gateway", "api_token": token}]
+    c.JupyterHub.load_roles = [
+        {"name": "data-gateway", "scopes": ["read:users:groups", "read:servers"], "services": ["data-gateway"]}
+    ]
+
+# Sessions
+c.Spawner.options_form = make_options_form(settings)
+c.Spawner.options_from_form = options_from_form
+c.Spawner.apply_user_options = make_apply_user_options(settings)
+c.Spawner.default_url = "/lab"
+
+target = hub.get("spawner", "local")
+if target == "local":
+    from statsforge_spawners.local import LocalTeamSpawner
+
+    if hub.get("allow_insecure_local_sessions") is not True:
+        raise SystemExit("The local spawner has no isolation between teams. Use it for development only.")
+    c.JupyterHub.spawner_class = LocalTeamSpawner
+    c.LocalTeamSpawner.data_dir = str((settings.path.parent / hub.get("data_dir", ".dev")).resolve())
+    c.LocalTeamSpawner.environments_dir = str(
+        (settings.path.parent / hub.get("environments_dir", ".pixi/envs")).resolve()
+    )
+elif target == "kubernetes":
+    from statsforge_spawners.kubernetes import TeamKubeSpawner
+
+    c.JupyterHub.spawner_class = TeamKubeSpawner
+    c.JupyterHub.hub_bind_url = f"http://:{internal_port}"
+    c.JupyterHub.hub_connect_url = settings.kubernetes.get("hub_url", "http://statsforge-hub:8081")
+    c.ConfigurableHTTPProxy.should_start = False
+    c.ConfigurableHTTPProxy.api_url = settings.kubernetes.get("proxy_api_url", "http://statsforge-proxy:8001")
+else:
+    raise SystemExit(f"Unknown spawner {target!r}. Use 'local' or 'kubernetes'.")
+
+config_dir = Path(os.environ.get("STATSFORGE_RUN_DIR", "."))
+c.JupyterHub.cookie_secret_file = str(config_dir / "cookie_secret")
+c.ConfigurableHTTPProxy.pid_file = str(config_dir / "proxy.pid")

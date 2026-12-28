@@ -1,0 +1,109 @@
+[workspace]
+name = "statsforge"
+version = "0.1.0.dev0"
+description = "An open-source, multi-tenant Python analytics platform for teams moving off SAS"
+channels = ["conda-forge"]
+platforms = ["linux-64", "linux-aarch64", { name = "mac", subdir = "osx-arm64", macos = "14.0" }]
+requires-pixi = ">=0.87,<0.88"
+
+# --- Python versions -------------------------------------------------------
+# Each environment picks one, so the hub and every pack can upgrade separately.
+
+[feature.py314.dependencies]
+python = "3.14.*"
+
+[feature.py315.dependencies]
+python = "3.15.*"
+
+# --- Hub -------------------------------------------------------------------
+
+[feature.hub.dependencies]
+jupyterhub = "6.*"
+oauthenticator = "17.*"
+jupyterhub-kubespawner = "7.*"
+psycopg2 = "*"
+
+[feature.hub.pypi-dependencies]
+statsforge-hub = { path = "packages/hub", editable = true }
+statsforge-spawners = { path = "packages/spawners", editable = true }
+
+# --- Data gateway -----------------------------------------------------------
+# Separate from the hub, so the hub never needs the team database's credential.
+
+[feature.gateway.dependencies]
+psycopg = "3.*"
+psycopg-pool = "3.*"
+pyarrow = "*"
+tornado = "6.*"
+
+[feature.gateway.pypi-dependencies]
+statsforge-gateway = { path = "packages/gateway", editable = true }
+statsforge-hub = { path = "packages/hub", editable = true }
+
+# --- Session base: everything a pack needs to run under the hub -------------
+
+[feature.session.dependencies]
+jupyterhub-singleuser = "6.*"
+jupyterlab = "4.*"
+ipykernel = "*"
+pandas = "*"
+pyarrow = "*"
+pyreadstat = "*"
+requests = "*"
+
+[feature.session.pypi-dependencies]
+statsforge-sas = { path = "packages/sas-compat", editable = true }
+
+# --- Packs -----------------------------------------------------------------
+
+[feature.data-science.dependencies]
+polars = "*"
+python-duckdb = "*"
+scikit-learn = "*"
+statsmodels = "*"
+
+[feature.data-engineering.dependencies]
+dbt-core = "*"
+ibis-duckdb = "*"
+pyspark = "*"
+
+[feature.visualization.dependencies]
+altair = "*"
+panel = "*"
+plotly = "*"
+
+# --- Development -----------------------------------------------------------
+
+[feature.dev.dependencies]
+psutil = "*"
+pytest = "*"
+ruff = "*"
+tomlkit = "*"
+hatchling = "*"
+
+[feature.dev.pypi-dependencies]
+statsforge-cli = { path = "packages/cli", editable = true }
+
+# A throwaway server for tests. It has its own environment because its client library
+# version differs from the one the Python drivers use.
+[feature.postgres17.dependencies]
+postgresql = "17.*"
+
+[environments]
+default = { features = ["py314", "hub", "gateway", "session", "dev"] }
+hub = { features = ["py314", "hub"] }
+gateway = { features = ["py314", "gateway"] }
+data-science = { features = ["py314", "session", "data-science"] }
+data-engineering = { features = ["py314", "session", "data-engineering"] }
+visualization = { features = ["py314", "session", "visualization"] }
+py315 = { features = ["py315", "hub", "gateway", "session", "dev"] }
+postgres17 = { features = ["postgres17"], no-default-feature = true }
+data-science-py315 = { features = ["py315", "session", "data-science"] }
+
+
+[feature.dev.tasks]
+examples = { cmd = "python examples/make_examples.py", description = "Write the example SAS files" }
+dev = { cmd = "statsforge dev", description = "Run the hub with a test IdP" }
+test = { cmd = "pytest", description = "Run all tests" }
+lint = { cmd = "ruff check . && ruff format --check .", description = "Check style" }
+fmt = { cmd = "ruff check --fix . && ruff format .", description = "Fix style" }

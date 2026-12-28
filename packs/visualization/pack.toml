@@ -1,0 +1,6 @@
+name = "visualization"
+title = "Visualization"
+version = "0.1.0"
+environment = "visualization"
+description = "Plotly, Altair and Panel"
+image = ""

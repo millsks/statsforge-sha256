@@ -1,0 +1,6 @@
+name = "data-science"
+title = "Data science"
+version = "0.1.0"
+environment = "data-science"
+description = "pandas, Polars, DuckDB, scikit-learn and statsmodels"
+image = ""

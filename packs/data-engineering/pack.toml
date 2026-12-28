@@ -1,0 +1,6 @@
+name = "data-engineering"
+title = "Data engineering"
+version = "0.1.0"
+environment = "data-engineering"
+description = "PySpark, Ibis and dbt"
+image = ""

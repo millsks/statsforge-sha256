@@ -1,0 +1,57 @@
+# Development settings. The organizations, teams and users here are made up.
+
+[hub]
+public_url = "http://127.0.0.1:8000"
+bind_url = "http://127.0.0.1:8000"
+spawner = "local"
+allow_insecure_local_sessions = true  # every session runs as you; never use this on a server
+stop_sessions_on_exit = true
+sessions_per_user = 4
+db_schema = "statsforge"  # where the hub keeps its own tables; no team library may use it
+recheck_access_seconds = 300
+
+[oidc]
+title = "development sign-in"
+client_id = "statsforge-dev"
+authorize_url = "http://127.0.0.1:8090/authorize"
+token_url = "http://127.0.0.1:8090/token"
+userinfo_url = "http://127.0.0.1:8090/userinfo"
+username_claim = "sub"
+entitlements_claim = "entitlements"
+entitlements_pattern = "statsforge:{organization}:{team}:{role}"
+
+# The gateway is the only part that can sign in to the team database. It uses the read role in
+# STATSFORGE_DATABASE_READ_URL, and the read/write role in STATSFORGE_DATABASE_WRITE_URL for saves.
+# Claims decide what each request may reach.
+[data]
+url = "http://127.0.0.1:8082"
+port = 8082
+
+[platform]
+packs = ["data-science", "data-engineering", "visualization"]
+
+[organizations.retail-banking]
+title = "Retail Banking"
+max_sessions = 20
+packs = ["data-science", "visualization"]
+
+[organizations.retail-banking.teams.fraud-analytics]
+title = "Fraud Analytics"
+max_sessions = 5
+cpu_limit = 2
+mem_limit = "4G"
+libraries.fraud = { kind = "sas", path = "examples/libraries/fraud" }
+libraries.warehouse = { kind = "postgres", schema = "fraud" }
+
+[organizations.commercial-banking]
+title = "Commercial Banking"
+max_sessions = 20
+packs = ["data-science", "data-engineering"]
+
+[organizations.commercial-banking.teams.credit-risk]
+title = "Credit Risk"
+max_sessions = 5
+cpu_limit = 4
+mem_limit = "8G"
+libraries.risk = { kind = "sas", path = "examples/libraries/risk" }
+libraries.warehouse = { kind = "postgres", schema = "credit" }

@@ -1,0 +1,40 @@
+# Example production settings. Replace every example.com address and image.
+
+[hub]
+public_url = "https://statsforge.example.com"
+packs_dir = "/app/packs"
+spawner = "kubernetes"
+
+[oidc]
+title = "single sign-on"
+client_id = "statsforge"
+authorize_url = "https://sso.example.com/as/authorization.oauth2"
+token_url = "https://sso.example.com/as/token.oauth2"
+userinfo_url = "https://sso.example.com/idp/userinfo.openid"
+entitlements_claim = "entitlements"
+entitlements_pattern = "statsforge:{organization}:{team}:{role}"
+
+# Names that don't fit the pattern can be listed one by one:
+# [oidc.entitlement_names]
+# "CN=APP-FRAUD-RW,OU=Groups,DC=example,DC=com" = "retail-banking/fraud-analytics:member"
+
+[kubernetes]
+home_storage_class = "shared-files"  # must support ReadWriteMany
+home_size = "10Gi"
+
+[data]
+url = "http://statsforge-data:8082"
+listen = "0.0.0.0"
+
+[platform]
+packs = ["data-science"]
+
+[organizations.retail-banking]
+title = "Retail Banking"
+packs = ["data-science"]
+
+# Before a team can start sessions, create its volume: team-retail-banking--fraud-analytics
+[organizations.retail-banking.teams.fraud-analytics]
+title = "Fraud Analytics"
+libraries.fraud = { kind = "sas", claim = "sas-fraud" }
+libraries.warehouse = { kind = "postgres", schema = "fraud" }

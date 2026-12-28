@@ -1,0 +1,14 @@
+# Everything here is namespaced. Set the namespace in your own overlay.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: statsforge
+resources:
+  - rbac.yaml
+  - hub.yaml
+  - proxy.yaml
+  - data-gateway.yaml
+  - network-policies.yaml
+configMapGenerator:
+  - name: statsforge-settings
+    files:
+      - statsforge.toml

@@ -1,0 +1,18 @@
+# Build one image per Pixi environment, from the repository root:
+#   podman build -f deploy/images/Containerfile --build-arg ENVIRONMENT=hub -t statsforge-hub:dev .
+#   podman build -f deploy/images/Containerfile --build-arg ENVIRONMENT=data-science -t data-science:dev .
+FROM ghcr.io/prefix-dev/pixi:0.87.0 AS build
+ARG ENVIRONMENT
+WORKDIR /app
+COPY pixi.toml pixi.lock ./
+COPY packages packages
+COPY packs packs
+RUN pixi install --locked -e ${ENVIRONMENT} && ln -s /app/.pixi/envs/${ENVIRONMENT} /app/env
+
+FROM debian:stable-slim
+COPY --from=build /app /app
+ENV PATH=/app/env/bin:/usr/bin:/bin HOME=/tmp
+WORKDIR /app
+# OpenShift replaces this with an arbitrary user ID in group 0. Files stay read-only to it.
+USER 1001:0
+CMD ["sh", "-c", "exec jupyterhub -f $(python -c 'import statsforge_hub as m; print(m.__path__[0])')/jupyterhub_config.py"]

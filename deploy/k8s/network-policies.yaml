@@ -1,0 +1,64 @@
+# Sessions accept traffic only from the proxy and the hub, so one session can't reach another.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sessions
+spec:
+  podSelector:
+    matchLabels: { statsforge.dev/component: session }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - { key: statsforge.dev/component, operator: In, values: [proxy, hub] }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hub
+spec:
+  podSelector:
+    matchLabels: { statsforge.dev/component: hub }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - { key: statsforge.dev/component, operator: In, values: [proxy, session, data-gateway] }
+      ports:
+        - { port: 8081 }
+---
+# Anyone may reach the web port. Only the hub may change routes.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: proxy
+spec:
+  podSelector:
+    matchLabels: { statsforge.dev/component: proxy }
+  policyTypes: [Ingress]
+  ingress:
+    - ports:
+        - { port: 8000 }
+    - from:
+        - podSelector:
+            matchLabels: { statsforge.dev/component: hub }
+      ports:
+        - { port: 8001 }
+---
+# Only sessions may ask the data gateway for data.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: data-gateway
+spec:
+  podSelector:
+    matchLabels: { statsforge.dev/component: data-gateway }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { statsforge.dev/component: session }
+      ports:
+        - { port: 8082 }

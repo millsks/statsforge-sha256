@@ -1,0 +1,50 @@
+"""Development spawner. Every session runs as the same OS user, so it does not isolate teams."""
+
+import json
+import os
+from pathlib import Path
+
+from jupyterhub.spawner import SimpleLocalProcessSpawner
+from traitlets import Unicode
+
+
+def _link(link: Path, target: Path):
+    target.mkdir(parents=True, exist_ok=True)
+    if not link.is_symlink():
+        link.symlink_to(target)
+
+
+class LocalTeamSpawner(SimpleLocalProcessSpawner):
+    data_dir = Unicode(config=True, help="Where development homes and team folders live.")
+    environments_dir = Unicode(config=True, help="Folder that holds the Pixi environments.")
+
+    def apply_launch(self, launch, settings):
+        data = Path(self.data_dir)
+        environment = Path(self.environments_dir) / launch.pack.environment
+        command = environment / "bin" / "jupyterhub-singleuser"
+        if not command.exists():
+            raise RuntimeError(f"Run `pixi install -e {launch.pack.environment}` first.")
+
+        root = data / "sessions" / launch.user_slug / launch.team_slug
+        root.mkdir(parents=True, exist_ok=True)
+        _link(root / "home", data / "homes" / launch.user_slug)
+        _link(root / "team", data / "teams" / launch.team_slug)
+
+        libraries = {}
+        for name, library in launch.team.libraries.items():
+            if library["kind"] == "sas":
+                library = {**library, "path": str((settings.path.parent / library["path"]).resolve())}
+            libraries[name] = library
+        self.cmd = [str(command)]
+        self.args = ["--LabApp.extension_manager=readonly"]
+        if os.geteuid() == 0:  # development containers often run as root
+            self.args.append("--allow-root")
+        self.home_dir = str(root)
+        self.notebook_dir = str(root)
+        self.environment = {
+            "PATH": f"{environment / 'bin'}:{os.defpath}",
+            "STATSFORGE_TEAM": launch.team.key,
+            "STATSFORGE_PACK": launch.pack.name,
+            "STATSFORGE_LIBRARIES": json.dumps(libraries),
+            "STATSFORGE_DATA_URL": settings.data.get("url", ""),
+        }
