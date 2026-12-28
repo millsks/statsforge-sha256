@@ -1,6 +1,7 @@
 """Run all of Statsforge on one computer: PostgreSQL, a test IdP, the hub, its proxy and the data gateway."""
 
 import asyncio
+import contextlib
 import os
 import shutil
 import signal
@@ -105,22 +106,36 @@ def setup(root: Path, all_packs: bool = False):
     say("Ready. Start everything with: pixi run dev")
 
 
-def stop(root: Path) -> int:
+def _main_process(project: Project):
+    """The running `statsforge dev`, if there is one. It stops everything else in the right order."""
+    import psutil
+
+    try:
+        process = psutil.Process(int((project.run / "dev.pid").read_text()))
+        return process if "dev" in process.cmdline() and process.pid != os.getpid() else None
+    except psutil.Error, OSError, ValueError:
+        return None
+
+
+def stop(root: Path) -> bool:
     import psutil
 
     project = Project(root)
-    if project.database.installed:
-        project.database.stop()
-    found = project.processes()
-    for process in found:
-        try:
+    main = _main_process(project)
+    if main:
+        main.terminate()
+        psutil.wait_procs([main], timeout=60)
+    # Anything still here was left behind by a crash. The database goes last, because the others use it.
+    left = [process for process in project.processes() if not process.name().startswith("postgres")]
+    for process in left:
+        with contextlib.suppress(psutil.Error):
             process.terminate()
-        except psutil.Error:
-            continue
-    _, alive = psutil.wait_procs(found, timeout=10)
-    for process in alive:
+    for process in psutil.wait_procs(left, timeout=10)[1]:
         process.kill()
-    return len(found)
+    database = project.database.installed and project.database.running
+    if database:
+        project.database.stop()
+    return bool(main or left or database)
 
 
 def reset(root: Path):
@@ -249,8 +264,10 @@ def dev(root: Path, reload: bool = False) -> int:
     project = Project(root)
     _check(project)
     project.run.mkdir(parents=True, exist_ok=True)
+    (project.run / "dev.pid").write_text(str(os.getpid()))
     try:
         return asyncio.run(_serve(project, reload))
     finally:
         if not project.own_database:
             project.database.stop()
+        (project.run / "dev.pid").unlink(missing_ok=True)

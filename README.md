@@ -6,13 +6,16 @@ This is an early skeleton. It isn't ready for real data.
 
 ## Run it
 
-You need Linux, macOS or Windows with WSL 2, and Pixi 0.87. On Windows, start with the [development guide](docs/guides/development.md).
+You need Linux or macOS on Apple silicon, and [Pixi](https://pixi.sh) 0.87. You don't need containers or a database server. On Windows, see the [development guide](docs/guides/development.md).
 
 ```
-pixi install -e data-science
-pixi run examples
+git clone https://github.com/millsks/statsforge.git
+cd statsforge
+pixi run setup
 pixi run dev
 ```
+
+`setup` installs the data science pack and PostgreSQL 17, and makes example data. `dev` starts everything and prints a line when it is ready. Press Ctrl+C to stop.
 
 Open http://127.0.0.1:8000 and choose a made-up user:
 
@@ -25,15 +28,16 @@ Open http://127.0.0.1:8000 and choose a made-up user:
 | eli | A team that no administrator has set up |
 | fay | Fraud Analytics, but can only read database tables |
 
-In a notebook, open a SAS library by name:
+Start a session, then open `getting-started.ipynb`. It reads a SAS file, reads a database table, runs SQL and saves a result.
+
+In your own notebooks, open a library by name:
 
 ```python
 from statsforge_sas import lib
 
-lib("fraud")["alerts"].head()
+lib("fraud")["alerts"].head()  # SAS files in a team folder
+lib("warehouse")["alerts"].read()  # tables in PostgreSQL
 ```
-
-Database libraries need PostgreSQL. See the [database guide](docs/guides/database.md).
 
 To see access being removed, edit `.dev/users.json` while a session is running, then reload the hub's home page. The recheck happens every 300 seconds; lower `recheck_access_seconds` in `statsforge.toml` to see it sooner.
 
@@ -41,7 +45,7 @@ To see access being removed, edit `.dev/users.json` while a session is running, 
 
 - [Architecture](docs/architecture/README.md): how it works and why
 - [Decision log](docs/decisions/README.md): what is settled and what is open
-- [Development](docs/guides/development.md): set up Linux, macOS or Windows
+- [Development](docs/guides/development.md): local commands, problems and Windows
 - [Entitlements](docs/guides/entitlements.md): match your IdP's names
 - [Database](docs/guides/database.md): schemas, roles and grants
 - [Packs](docs/guides/packs.md): make your own
@@ -67,11 +71,10 @@ To see access being removed, edit `.dev/users.json` while a session is running, 
 ```
 pixi run test
 pixi run lint
-pixi install -e postgres17   # adds the PostgreSQL tests
 pixi run -e py315 test
 ```
 
-The end-to-end tests start a real hub and try to cross team boundaries.
+Run `pixi run setup` once first. The end-to-end tests start a real hub and try to cross team boundaries.
 
 ## Known limits
 
