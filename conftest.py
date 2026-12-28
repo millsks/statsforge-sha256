@@ -44,14 +44,19 @@ def postgres_server(tmp_path_factory):
     with socket.socket() as free:
         free.bind(("127.0.0.1", 0))
         port = free.getsockname()[1]
-    subprocess.run([BIN / f"initdb{EXE}", "-D", data, "-A", "trust", "-U", "postgres"], check=True, capture_output=True)
+    # The environment's own folder has to come first on PATH, so Windows finds its libraries.
+    environment = {**os.environ, "PATH": f"{BIN}{os.pathsep}{os.environ['PATH']}"}
+    create = [BIN / f"initdb{EXE}", "-D", data, "-A", "trust", "-U", "postgres", "-E", "UTF8", "--locale=C"]
+    made = subprocess.run(create, capture_output=True, text=True, env=environment)
+    if made.returncode:
+        pytest.fail(f"initdb stopped with {made.returncode}: {made.stdout}{made.stderr}")
     options = f"-p {port} -c listen_addresses=127.0.0.1"
     if not WINDOWS:
         options += " -c unix_socket_directories=''"
     control = [BIN / f"pg_ctl{EXE}", "-D", data, "-w", "-l", data / "log"]
-    subprocess.run([*control, "-o", options, "start"], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([*control, "-o", options, "start"], check=True, stdout=subprocess.DEVNULL, env=environment)
     yield f"postgresql://postgres@127.0.0.1:{port}/postgres"
-    subprocess.run([*control, "-m", "fast", "stop"], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([*control, "-m", "fast", "stop"], check=True, stdout=subprocess.DEVNULL, env=environment)
 
 
 @pytest.fixture(scope="module")

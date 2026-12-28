@@ -82,6 +82,6 @@ def test_safe_names_never_collide():
     ],
 )
 def test_bad_settings_stop_the_hub(tmp_path, text):
-    (tmp_path / "statsforge.toml").write_text(f'{text}\n[hub]\npacks_dir = "{ROOT / "packs"}"')
+    (tmp_path / "statsforge.toml").write_text(f'{text}\n[hub]\npacks_dir = "{(ROOT / "packs").as_posix()}"')
     with pytest.raises(SettingsError):
         load_settings(tmp_path / "statsforge.toml")
