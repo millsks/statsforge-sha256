@@ -29,12 +29,6 @@ listen = "0.0.0.0"
 [platform]
 packs = ["data-science"]
 
-# Use your internal mirrors here. This sets the sources for new projects, but people can edit their own
-# project files, so only network rules can block other sites.
-[projects]
-channels = ["https://conda.example.com/conda-forge"]
-pypi_index = "https://pypi.example.com/simple"
-
 [organizations.retail-banking]
 title = "Retail Banking"
 packs = ["data-science"]
@@ -44,3 +38,41 @@ packs = ["data-science"]
 title = "Fraud Analytics"
 libraries.fraud = { kind = "sas", claim = "sas-fraud" }
 libraries.warehouse = { kind = "postgres", schema = "fraud" }
+
+# New projects start with these sources, by the names below.
+[projects]
+channels = ["conda-internal"]
+pypi_index = "python-internal"
+
+# Sessions fetch packages through this service, which signs in for them.
+[package_gateway]
+url = "http://statsforge:8083"
+listen = "0.0.0.0"
+
+# "shared" sources use the gateway's account. Its password or token is a key called conda-internal
+# in the statsforge-sources Secret. Leave out username to send it as a bearer token.
+[package_sources.conda-internal]
+kind = "conda"
+url = "https://packages.example.com/conda/internal"
+sign_in = "shared"
+username = "svc-statsforge"
+
+[package_sources.python-internal]
+kind = "pypi"
+url = "https://packages.example.com/pypi/python/simple"
+sign_in = "shared"
+username = "svc-statsforge"
+
+# Only this team can use this one. An organization's name allows all of its teams.
+[package_sources.fraud-models]
+kind = "conda"
+url = "https://packages.example.com/conda/fraud-models"
+sign_in = "shared"
+username = "svc-statsforge"
+teams = ["retail-banking/fraud-analytics"]
+
+# Each person saves their own token for this one, and the repository decides what they can reach.
+[package_sources.licensed]
+kind = "conda"
+url = "https://packages.example.com/conda/licensed"
+sign_in = "personal"

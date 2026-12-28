@@ -59,6 +59,7 @@ class LocalTeamSpawner(SimpleLocalProcessSpawner):
             self.args.append("--allow-root")
         self.home_dir = str(root / "home")  # as on Kubernetes, so settings files stay out of the file list
         self.notebook_dir = str(root)
+        credentials = data / "run" / "sessions" / f"{launch.user_slug}--{launch.team_slug}--{self.name}.json"
         self.environment = {
             "PATH": f"{environment / 'bin'}:{os.defpath}",
             "STATSFORGE_TEAM": launch.team.key,
@@ -68,6 +69,7 @@ class LocalTeamSpawner(SimpleLocalProcessSpawner):
             "STATSFORGE_PROJECTS": json.dumps(projects),
             # One package cache for all the made-up users.
             "PIXI_CACHE_DIR": str(data / "cache" / "pixi"),
+            "RATTLER_AUTH_FILE": str(credentials),
         }
         # A computer behind a company proxy needs these to download packages. The gateway is always local.
         self.environment |= {name: os.environ[name] for name in PROXY_VARIABLES if os.environ.get(name)}

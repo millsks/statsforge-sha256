@@ -11,3 +11,7 @@ dependencies = ["pandas", "pyarrow", "pyreadstat", "requests"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/statsforge_sas"]
+
+# Turns on the server extension that lets Pixi sign in to the package gateway.
+[tool.hatch.build.targets.wheel.shared-data]
+"jupyter/statsforge.json" = "etc/jupyter/jupyter_server_config.d/statsforge.json"

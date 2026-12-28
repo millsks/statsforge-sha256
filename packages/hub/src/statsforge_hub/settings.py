@@ -2,14 +2,14 @@
 
 import re
 import tomllib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from .claims import DEFAULT_PATTERN, EntitlementRules, is_slug
 
 # docs/guides/processes-and-ports.md lists these, and a test keeps the two in step.
-WEB_PORT, PROXY_API_PORT, HUB_PORT, GATEWAY_PORT, SESSION_PORT = 8000, 8001, 8081, 8082, 8888
+WEB_PORT, PROXY_API_PORT, HUB_PORT, GATEWAY_PORT, PACKAGES_PORT, SESSION_PORT = 8000, 8001, 8081, 8082, 8083, 8888
 
 
 class SettingsError(ValueError):
@@ -52,6 +52,22 @@ class Pack:
 
 
 @dataclass(frozen=True)
+class Source:
+    """A package repository that sessions reach through the package gateway."""
+
+    name: str
+    kind: str  # conda or pypi
+    url: str
+    sign_in: str = "none"  # none, shared (the gateway's account) or personal (each person's token)
+    username: str = ""
+    teams: tuple[str, ...] = ()  # organizations or teams that may use it; empty means everyone
+    files: tuple[str, ...] = ()  # other addresses a Python index keeps its files at
+
+    def open_to(self, team: str) -> bool:
+        return not self.teams or team in self.teams or team.partition("/")[0] in self.teams
+
+
+@dataclass(frozen=True)
 class Settings:
     path: Path
     hub: dict
@@ -61,6 +77,8 @@ class Settings:
     data: dict
     dev: dict
     projects: dict
+    package_gateway: dict
+    sources: dict[str, Source]
     packs: dict[str, Pack]
     organizations: dict[str, Organization]
 
@@ -72,7 +90,32 @@ class Settings:
     def projects_for(self, team: Team) -> dict | None:
         """Where this team's own Pixi projects get packages, or None if they are turned off."""
         organization = self.organizations.get(team.organization)
-        return self.projects if self.projects and organization and organization.projects else None
+        if not self.projects or not organization or not organization.projects:
+            return None
+        sources = {
+            source.name: {
+                "kind": source.kind,
+                "address": self.address(source),
+                "personal": source.sign_in == "personal",
+            }
+            for source in self.sources.values()
+            if source.open_to(team.key)
+        }
+
+        def resolve(entry):
+            return sources[entry]["address"] if entry in sources else entry
+
+        return {
+            "channels": [resolve(entry) for entry in self.projects["channels"]],
+            "pypi_index": resolve(self.projects["pypi_index"]),
+            "sources": sources,
+            "gateway": self.package_gateway.get("url", "") if sources else "",
+        }
+
+    def address(self, source: Source) -> str:
+        """Where sessions find this source. Lock files keep these addresses, so they shouldn't change."""
+        base = f"{self.package_gateway['url'].rstrip('/')}/{source.kind}/{source.name}"
+        return base if source.kind == "conda" else f"{base}/simple"
 
 
 def load_packs(directory: Path) -> dict[str, Pack]:
@@ -116,7 +159,45 @@ def _library(where: str, library: dict, app_schema: str) -> dict:
     return library
 
 
-def _projects(data: dict) -> dict:
+def _web_address(where: str, value, secret: bool = False) -> str:
+    parts = urlsplit(value) if isinstance(value, str) else None
+    if not parts or parts.scheme not in ("http", "https") or not parts.hostname or parts.query or parts.fragment:
+        raise SettingsError(f"{where}: use a full address, such as https://packages.example.com/python/simple")
+    if parts.username or parts.password:
+        raise SettingsError(f"{where}: don't put a user name, password or token in an address")
+    if secret and parts.scheme != "https" and parts.hostname not in ("127.0.0.1", "localhost"):
+        raise SettingsError(f"{where}: a source with a sign-in needs https")
+    return value.rstrip("/")
+
+
+def _sources(data: dict, organizations: dict) -> dict[str, Source]:
+    known = {*organizations, *(team.key for org in organizations.values() for team in org.teams.values())}
+    sources = {}
+    for name, options in data.items():
+        where = f"package_sources.{name}"
+        if not is_slug(name):
+            raise SettingsError(f"{where}: not a valid name")
+        try:
+            source = Source(name=name, **options)
+        except TypeError as error:
+            raise SettingsError(f"{where}: {error}") from None
+        if source.kind not in ("conda", "pypi") or source.sign_in not in ("none", "shared", "personal"):
+            raise SettingsError(f"{where}: kind is conda or pypi, and sign_in is none, shared or personal")
+        if not isinstance(source.teams, list | tuple) or not isinstance(source.files, list | tuple):
+            raise SettingsError(f"{where}: teams and files are lists")
+        if "teams" in options and not source.teams:
+            raise SettingsError(f"{where}: list at least one team, or leave teams out to allow everyone")
+        for team in source.teams:
+            if team not in known:
+                raise SettingsError(f"{where}: no organization or team called {team!r}")
+        signed_in = source.sign_in != "none"
+        url = _web_address(where, source.url, signed_in)
+        files = tuple(_web_address(where, address) + "/" for address in source.files)
+        sources[name] = replace(source, url=url, teams=tuple(source.teams), files=files)
+    return sources
+
+
+def _projects(data: dict, sources: dict[str, Source]) -> dict:
     if set(data) - {"enabled", "channels", "pypi_index"}:
         raise SettingsError("projects: use only enabled, channels and pypi_index")
     if data.get("enabled", True) is not True:
@@ -125,11 +206,17 @@ def _projects(data: dict) -> dict:
     index = data.get("pypi_index", "https://pypi.org/simple")
     if not isinstance(channels, list) or not channels or not all(isinstance(item, str) and item for item in channels):
         raise SettingsError("projects.channels: list at least one conda channel")
-    if not isinstance(index, str) or not index.startswith(("https://", "http://")):
-        raise SettingsError("projects.pypi_index: use a full address, such as https://pypi.org/simple")
-    # Everyone can read these, in their session and in each project's files.
-    if any(urlsplit(address).username or urlsplit(address).password for address in (*channels, index)):
-        raise SettingsError("projects: don't put a user name, password or token in an address")
+    # Everyone can read these addresses, in their session and in each project's files.
+    for channel in channels:
+        if "://" in channel:
+            _web_address("projects.channels", channel)
+    if index not in sources:
+        _web_address("projects.pypi_index", index)
+    # New projects start with these, so they have to work for every team.
+    for kind, entries in (("conda", channels), ("pypi", [index])):
+        for source in (sources[entry] for entry in entries if entry in sources):
+            if source.kind != kind or source.teams or source.sign_in == "personal":
+                raise SettingsError(f"projects: {source.name!r} must be a {kind} source that every team can use")
     return {"channels": channels, "pypi_index": index}
 
 
@@ -194,6 +281,11 @@ def load_settings(path: str | Path) -> Settings:
         if not known or membership.team not in known.teams:
             raise SettingsError(f"oidc.entitlement_names: no team called {membership.key!r}")
 
+    package_gateway = data.get("package_gateway", {})
+    sources = _sources(data.get("package_sources", {}), organizations)
+    if sources:
+        _web_address("package_gateway.url", package_gateway.get("url"))
+
     return Settings(
         path=path,
         hub=hub,
@@ -202,7 +294,9 @@ def load_settings(path: str | Path) -> Settings:
         kubernetes=data.get("kubernetes", {}),
         data=data.get("data", {}),
         dev=data.get("dev", {}),
-        projects=_projects(data.get("projects", {})),
+        projects=_projects(data.get("projects", {}), sources),
+        package_gateway=package_gateway,
+        sources=sources,
         packs={name: catalog[name] for name in enabled},
         organizations=organizations,
     )

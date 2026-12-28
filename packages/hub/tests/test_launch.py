@@ -109,4 +109,4 @@ def test_an_organization_can_turn_projects_off(tmp_path):
     (tmp_path / "statsforge.toml").write_text(text, encoding="utf-8")
     settings = load_settings(tmp_path / "statsforge.toml")
     assert settings.projects_for(settings.team(FRAUD)) is None
-    assert settings.projects_for(settings.team(CREDIT))["channels"] == ["conda-forge"]
+    assert settings.projects_for(settings.team(CREDIT))["channels"] == ["http://127.0.0.1:8083/conda/conda-forge"]

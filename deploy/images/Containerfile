@@ -2,7 +2,7 @@
 #   podman build -f deploy/images/Containerfile -t statsforge:dev .
 #   podman build -f deploy/images/Containerfile --build-arg ENVIRONMENT=data-science -t data-science:dev .
 #
-# The default is the application: hub, proxy and data gateway. The others are packs.
+# The default is the application: hub, proxy and gateways. The others are packs.
 #
 # UBI 9 supplies only the operating system. Python and every package come from pixi.lock.
 # Set BASE to use your own copy of UBI 9.

@@ -14,8 +14,8 @@
 | Command | What it does |
 | --- | --- |
 | `pixi run setup` | Installs the data science pack and PostgreSQL 17, then makes example data. Add `--all-packs` for the other packs. |
-| `pixi run dev` | Starts PostgreSQL, a test IdP, the hub with its proxy, and the data gateway |
-| `pixi run dev --reload` | Also restarts the hub or the gateway when its Python code changes. Running sessions keep going. |
+| `pixi run dev` | Starts PostgreSQL, a test IdP, the hub with its proxy, and the data and package gateways |
+| `pixi run dev --reload` | Also restarts the hub or a gateway when its Python code changes. Running sessions keep going. |
 | `pixi run stop` | Stops everything, including parts left behind by a crash |
 | `pixi run reset` | Stops everything and deletes `.dev`, after asking |
 
@@ -30,6 +30,8 @@ PGPASSWORD=$(cat .dev/run/password_postgres) .pixi/envs/postgres17/bin/psql -h 1
 ```
 
 To use another PostgreSQL server instead, set the addresses in the [database guide](database.md) before `pixi run dev`.
+
+To try a private channel, see [Package sources](package-sources.md). The default setup needs no passwords.
 
 ## If something goes wrong
 

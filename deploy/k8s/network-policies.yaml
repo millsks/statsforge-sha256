@@ -14,7 +14,7 @@ spec:
       ports:
         - { port: 8888 }
 ---
-# Anyone may reach the web port. Only sessions and the application itself may reach the hub and gateway.
+# Anyone may reach the web port. Only sessions and the application itself may reach the hub and gateways.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -33,3 +33,4 @@ spec:
       ports:
         - { port: 8081 }
         - { port: 8082 }
+        - { port: 8083 }

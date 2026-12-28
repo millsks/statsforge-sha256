@@ -22,6 +22,7 @@ def manifests(name):
 def test_the_defaults_in_the_code():
     assert (PORTS["Web"], PORTS["Proxy control"]) == (defaults.WEB_PORT, defaults.PROXY_API_PORT)
     assert (PORTS["Hub"], PORTS["Data gateway"]) == (defaults.HUB_PORT, defaults.GATEWAY_PORT)
+    assert PORTS["Package gateway"] == defaults.PACKAGES_PORT
     assert PORTS["Session"] == defaults.SESSION_PORT
 
 
@@ -37,7 +38,12 @@ def test_the_application_pod_and_service():
     deployment, service = manifests("app.yaml")
     containers = {container["name"]: container for container in deployment["spec"]["template"]["spec"]["containers"]}
     listening = {port["name"]: port["containerPort"] for item in containers.values() for port in item["ports"]}
-    assert listening == {"web": PORTS["Web"], "hub": PORTS["Hub"], "data": PORTS["Data gateway"]}
+    assert listening == {
+        "web": PORTS["Web"],
+        "hub": PORTS["Hub"],
+        "data": PORTS["Data gateway"],
+        "packages": PORTS["Package gateway"],
+    }
     assert f"--port={PORTS['Web']}" in containers["proxy"]["command"]
     assert f"--api-port={PORTS['Proxy control']}" in containers["proxy"]["command"]
     assert "--api-ip=127.0.0.1" in containers["proxy"]["command"]
@@ -45,6 +51,7 @@ def test_the_application_pod_and_service():
         "web": 80,
         "hub": PORTS["Hub"],
         "data": PORTS["Data gateway"],
+        "packages": PORTS["Package gateway"],
     }
 
 
@@ -53,7 +60,7 @@ def test_the_network_policies():
     allowed = {name: [[port["port"] for port in rule["ports"]] for rule in rules] for name, rules in policies.items()}
     assert allowed == {
         "sessions": [[PORTS["Session"]]],
-        "app": [[PORTS["Web"]], [PORTS["Hub"], PORTS["Data gateway"]]],
+        "app": [[PORTS["Web"]], [PORTS["Hub"], PORTS["Data gateway"], PORTS["Package gateway"]]],
     }
     assert "from" not in policies["app"][0]  # the web port is the only one open to everyone
     assert all("from" in rule for rule in (policies["app"][1], policies["sessions"][0]))

@@ -3,6 +3,7 @@
 The gateway holds the only database credential, so this check is what keeps teams apart.
 """
 
+import asyncio
 import hashlib
 import json
 import time
@@ -70,6 +71,7 @@ class HubClient:
     def __init__(self, api_url: str, token: str, cache_seconds: float = 10):
         self.api_url, self._token, self.cache_seconds = api_url.rstrip("/"), token, cache_seconds
         self._cache: dict[bytes, tuple[float, Caller]] = {}
+        self._asking: dict[bytes, asyncio.Task] = {}
 
     async def _get(self, path: str, token: str) -> dict:
         request = HTTPRequest(
@@ -83,6 +85,15 @@ class HubClient:
         self._cache = {k: v for k, v in self._cache.items() if v[0] > now}
         if key in self._cache:
             return self._cache[key][1]
+        # Pixi sends many requests at once, so those that arrive together share one answer.
+        if key not in self._asking:
+            self._asking[key] = asyncio.ensure_future(self._ask(token))
+            self._asking[key].add_done_callback(lambda task: self._asking.pop(key, None))
+        caller = await asyncio.shield(self._asking[key])
+        self._cache[key] = (time.monotonic() + self.cache_seconds, caller)
+        return caller
+
+    async def _ask(self, token: str) -> Caller:
         try:
             # Asking with the session's own token also makes the hub recheck claims when they are due.
             identity = await self._get("/user", token)
@@ -96,6 +107,4 @@ class HubClient:
             user = await self._get(f"/users/{quote(str(identity.get('name')), safe='')}", self._token)
         except HTTPClientError, OSError:
             raise AccessDenied(503, "The hub isn't answering. Try again shortly.") from None
-        caller = decide(identity, user)
-        self._cache[key] = (now + self.cache_seconds, caller)
-        return caller
+        return decide(identity, user)

@@ -34,12 +34,6 @@ starter_files = "examples/notebooks"  # copied into each new home folder
 [platform]
 packs = ["data-science", "data-engineering", "visualization"]
 
-# People can make their own Pixi projects for packages that aren't in a pack. New projects use these sources.
-# Turn projects off for one organization with projects = false.
-[projects]
-channels = ["conda-forge"]
-pypi_index = "https://pypi.org/simple"
-
 [organizations.retail-banking]
 title = "Retail Banking"
 max_sessions = 20
@@ -65,3 +59,24 @@ cpu_limit = 4
 mem_limit = "8G"
 libraries.risk = { kind = "sas", path = "examples/libraries/risk" }
 libraries.warehouse = { kind = "postgres", schema = "credit" }
+
+# --- Packages ---------------------------------------------------------------
+# People can make their own Pixi projects for packages that aren't in a pack. New projects start with these
+# sources. Turn projects off for one organization with projects = false.
+[projects]
+channels = ["conda-forge"]
+pypi_index = "pypi"
+
+# Sessions fetch packages through the package gateway. It signs in to private sources, so sessions don't have to.
+[package_gateway]
+url = "http://127.0.0.1:8083"
+port = 8083
+
+[package_sources.conda-forge]
+kind = "conda"
+url = "https://conda.anaconda.org/conda-forge"
+
+[package_sources.pypi]
+kind = "pypi"
+url = "https://pypi.org/simple"
+files = ["https://files.pythonhosted.org/packages"]

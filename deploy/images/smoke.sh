@@ -16,6 +16,11 @@ app)
         -e STATSFORGE_DATA_API_TOKEN=x -e STATSFORGE_DATABASE_READ_URL=postgresql://nowhere/x "$image" sh -c '
         python -m statsforge_gateway.server & sleep 8
         python -c "import urllib.request as u; print(u.urlopen(\"http://127.0.0.1:8082/health\").read())"'
+    $run -v "$PWD/deploy/k8s/statsforge.toml:/etc/statsforge/statsforge.toml:ro" \
+        -e STATSFORGE_SETTINGS=/etc/statsforge/statsforge.toml -e STATSFORGE_HUB_API_URL=http://hub/hub/api \
+        -e STATSFORGE_DATA_API_TOKEN=x "$image" sh -c '
+        python -m statsforge_gateway.packages & sleep 6
+        python -c "import urllib.request as u; print(u.urlopen(\"http://127.0.0.1:8083/health\").read())"'
     ;;
 *)
     $run "$image" jupyterhub-singleuser --version

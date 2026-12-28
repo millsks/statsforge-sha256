@@ -30,9 +30,11 @@ flowchart TB
             b["Team B session<br/>JupyterLab and allowed packs"]
         end
         gateway["Data gateway<br/>Checks claims, holds the database roles"]
+        packages["Package gateway<br/>Checks claims, holds the shared package account"]
     end
 
     files["SAS drives and team storage"]
+    repositories["Package repositories"]
     db[("PostgreSQL 17<br/>App schema and team schemas")]
 
     browser --> proxy
@@ -44,6 +46,9 @@ flowchart TB
     sessions -->|only their team's folders| files
     sessions -->|tables, never SQL| gateway
     gateway -->|who is asking?| hub
+    sessions -->|conda and Python packages| packages
+    packages -->|who is asking?| hub
+    packages -->|fetches packages| repositories
     gateway -->|team schemas| db
 ```
 
@@ -52,6 +57,7 @@ flowchart TB
 | Hub | [`packages/hub`](../../packages/hub) | Sign-in, team membership, launch rules |
 | Spawners | [`packages/spawners`](../../packages/spawners) | Start sessions locally or on Kubernetes |
 | Data gateway | [`packages/gateway`](../../packages/gateway) | The only part that can sign in to the database for team data |
+| Package gateway | [`packages/gateway`](../../packages/gateway) | Fetches packages for people's projects. The only part that can sign in to private sources with the shared account. |
 | Libraries | [`packages/sas-compat`](../../packages/sas-compat) | `lib()`, SAS files and database tables in a session |
 | Command line | [`packages/cli`](../../packages/cli) | Development hub, foundry and pack management |
 
@@ -186,7 +192,7 @@ DuckDB is an optional tool for SQL inside a session, on data the team was allowe
 
 One repository and one Pixi lockfile define every environment. A software pack is a Pixi environment plus a small manifest, and administrators allow packs per organization. The **foundry** creates and builds packs. See [Packs](../guides/packs.md).
 
-- **Adding packages:** people make their own Pixi [projects](../guides/projects.md) and run notebooks in them with `pixi-kernel`. Packs stay fixed. This works locally. Blocking unapproved package sources needs network rules, which aren't built yet. [Issue 33](https://github.com/millsks/statsforge/issues/33) tracks it.
+- **Adding packages:** people make their own Pixi [projects](../guides/projects.md) and run notebooks in them with `pixi-kernel`. Packs stay fixed. This works locally. A package gateway fetches from private [sources](../guides/package-sources.md), so sessions never hold the shared account's password. Blocking other sources needs network rules, which aren't built yet. [Issue 33](https://github.com/millsks/statsforge/issues/33) tracks it.
 - **Python 3.15:** the application and each pack have separate environments, so each can upgrade on its own. CI tests 3.15 alongside 3.14.
 - **Pixi preview features:** local packages install as editable path dependencies, which avoids the `pixi-build` preview feature. The repository pins its Pixi version.
 
@@ -208,15 +214,16 @@ Only the spawner and the service definitions differ between targets.
 
 ### One image, one Deployment
 
-The application is one image and one Kubernetes Deployment. Its pod runs three containers from that image:
+The application is one image and one Kubernetes Deployment. Its pod runs four containers from that image:
 
 | Container | Holds |
 | --- | --- |
 | Proxy | The route token |
 | Hub | IdP and app schema credentials, and the Kubernetes token |
 | Data gateway | The two database roles for team data |
+| Package gateway | The passwords for shared package sources |
 
-Separate containers let each part hold only its own secrets, and a gateway problem restarts the gateway without taking sign-in down. The Deployment has one replica, because JupyterHub supports a single hub. Upgrading it briefly interrupts access, while sessions keep running.
+Separate containers let each part hold only its own secrets, and a gateway problem restarts that gateway without taking sign-in down. The Deployment has one replica, because JupyterHub supports a single hub. Upgrading it briefly interrupts access, while sessions keep running.
 
 **Sessions are always separate pods.** The hub starts one for each session, so teams stay isolated and each session has its own limits. They use a pack image, which keeps the application image small and lets packs change on their own.
 

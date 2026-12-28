@@ -20,6 +20,7 @@ from .project import ProjectError
 
 HUB_SECRETS = {"JUPYTERHUB_CRYPT_KEY", "STATSFORGE_OIDC_CLIENT_SECRET", "STATSFORGE_DB_URL"}
 RELOADED = {"hub": ("statsforge_hub", "statsforge_spawners"), "gateway": ("statsforge_hub", "statsforge_gateway")}
+RELOADED["packages"] = RELOADED["gateway"]
 
 
 def say(message: str):
@@ -28,7 +29,14 @@ def say(message: str):
 
 class Project:
     def __init__(self, root: Path):
-        from statsforge_hub.settings import GATEWAY_PORT, HUB_PORT, PROXY_API_PORT, SettingsError, load_settings
+        from statsforge_hub.settings import (
+            GATEWAY_PORT,
+            HUB_PORT,
+            PACKAGES_PORT,
+            PROXY_API_PORT,
+            SettingsError,
+            load_settings,
+        )
 
         self.root, self.run = root, root / ".dev" / "run"
         try:
@@ -40,6 +48,7 @@ class Project:
         self.idp_url = self.settings.oidc["authorize_url"].removesuffix("/authorize")
         self.hub_port = hub.get("internal_port", HUB_PORT)
         self.data_port = self.settings.data.get("port", GATEWAY_PORT)
+        self.packages_port = self.settings.package_gateway.get("port", PACKAGES_PORT)
         self.database = LocalDatabase(root, self.settings.dev.get("database_port", 5433))
         # A developer can use another server instead by setting these addresses.
         self.own_database = bool(os.environ.get("STATSFORGE_DATABASE_READ_URL"))
@@ -48,6 +57,7 @@ class Project:
             "the proxy": hub.get("proxy_api_port", PROXY_API_PORT),
             "the hub": self.hub_port,
             "the data gateway": self.data_port,
+            "the package gateway": self.packages_port,
             "the test sign-in": urlsplit(self.idp_url).port,
         }
         if not self.own_database:
@@ -205,6 +215,8 @@ async def _serve(project: Project, reload: bool) -> int:
     hub_env = {name: value for name, value in env.items() if not name.startswith("STATSFORGE_DATABASE_")}
     gateway_env = {name: value for name, value in env.items() if name not in HUB_SECRETS}
     gateway_env["STATSFORGE_HUB_API_URL"] = f"http://127.0.0.1:{project.hub_port}/hub/api"
+    packages_env = {name: value for name, value in gateway_env.items() if "DATABASE" not in name}
+    packages_env["STATSFORGE_SOURCE_SECRETS"] = str(project.root / ".dev" / "secrets" / "sources")
     config = str(files("statsforge_hub") / "jupyterhub_config.py")
     commands = {
         "hub": ((sys.executable, "-m", "jupyterhub", "-f", config), hub_env, f"{project.public_url}/hub/health"),
@@ -212,6 +224,11 @@ async def _serve(project: Project, reload: bool) -> int:
             (sys.executable, "-m", "statsforge_gateway.server"),
             gateway_env,
             f"http://127.0.0.1:{project.data_port}/health",
+        ),
+        "packages": (
+            (sys.executable, "-m", "statsforge_gateway.packages"),
+            packages_env,
+            f"http://127.0.0.1:{project.packages_port}/health",
         ),
     }
 
