@@ -38,3 +38,12 @@ The bars are a little deeper on light backgrounds than the usual straw, so they 
 - Below about 24 pixels tall, use the mark or the icon without the name.
 
 The SVG files are the originals. When one changes, export its PNG and JPEG again. The name is drawn from Sofia Sans Condensed, which is under the SIL Open Font License.
+
+## In the application
+
+The application still shows Jupyter's logo. [Issue 66](https://github.com/millsks/statsforge/issues/66) will change it to this design:
+
+- **In a notebook:** the anvil mark, in the top-left corner
+- **Everywhere else:** the full logo, including the loading, sign-in and team pages
+
+![Mockup of the logo in a notebook, on the loading screen and on the team page](mockups/application.png)
