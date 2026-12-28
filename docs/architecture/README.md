@@ -104,7 +104,7 @@ Someone with several roles in a team gets the highest. No valid entitlement mean
 
 The hub enforces the boundary between sessions, and the data gateway enforces it for databases. Those two hold the most security-sensitive code in the project.
 
-- **Network:** session pods carry a team label, and NetworkPolicies block traffic between sessions.
+- **Network:** session pods carry a team label, and NetworkPolicies block traffic between sessions. [Processes and ports](../guides/processes-and-ports.md) lists every connection.
 - **Storage:** the hub mounts only volumes the selected team may see.
 - **Credentials:** session pods get no Kubernetes API token and no database password.
 - **Limits:** the hub enforces per-team session limits, because a namespace quota covers everyone together.

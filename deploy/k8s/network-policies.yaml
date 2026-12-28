@@ -11,6 +11,8 @@ spec:
     - from:
         - podSelector:
             matchLabels: { statsforge.dev/component: app }
+      ports:
+        - { port: 8888 }
 ---
 # Anyone may reach the web port. Only sessions and the application itself may reach the hub and gateway.
 apiVersion: networking.k8s.io/v1

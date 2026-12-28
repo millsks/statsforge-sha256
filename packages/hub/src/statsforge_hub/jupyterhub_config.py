@@ -6,7 +6,7 @@ from pathlib import Path
 from statsforge_hub.auth import StatsforgeAuthenticator
 from statsforge_hub.dburl import check_schema, in_schema
 from statsforge_hub.hooks import make_apply_user_options, make_options_form, options_from_form
-from statsforge_hub.settings import load_settings
+from statsforge_hub.settings import HUB_PORT, PROXY_API_PORT, WEB_PORT, load_settings
 
 c = get_config()  # noqa: F821
 
@@ -17,10 +17,10 @@ if not os.environ.get("JUPYTERHUB_CRYPT_KEY"):
     raise SystemExit("Set JUPYTERHUB_CRYPT_KEY. Access rechecks need encrypted sign-in state.")
 
 # Hub
-c.JupyterHub.bind_url = hub.get("bind_url", "http://:8000")
-internal_port = hub.get("internal_port", 8081)  # sessions talk to the hub here
+c.JupyterHub.bind_url = hub.get("bind_url", f"http://:{WEB_PORT}")
+internal_port = hub.get("internal_port", HUB_PORT)  # sessions talk to the hub here
 c.JupyterHub.hub_port = internal_port
-c.ConfigurableHTTPProxy.api_url = f"http://127.0.0.1:{hub.get('proxy_api_port', 8001)}"
+c.ConfigurableHTTPProxy.api_url = f"http://127.0.0.1:{hub.get('proxy_api_port', PROXY_API_PORT)}"
 c.JupyterHub.db_url = in_schema(os.environ.get("STATSFORGE_DB_URL", "sqlite:///jupyterhub.sqlite"), hub["db_schema"])
 check_schema(c.JupyterHub.db_url, hub["db_schema"])
 c.JupyterHub.allow_named_servers = True
@@ -77,9 +77,9 @@ elif target == "kubernetes":
 
     c.JupyterHub.spawner_class = TeamKubeSpawner
     c.JupyterHub.hub_bind_url = f"http://:{internal_port}"
-    c.JupyterHub.hub_connect_url = settings.kubernetes.get("hub_url", "http://statsforge:8081")
+    c.JupyterHub.hub_connect_url = settings.kubernetes.get("hub_url", f"http://statsforge:{HUB_PORT}")
     c.ConfigurableHTTPProxy.should_start = False
-    c.ConfigurableHTTPProxy.api_url = settings.kubernetes.get("proxy_api_url", "http://127.0.0.1:8001")
+    c.ConfigurableHTTPProxy.api_url = settings.kubernetes.get("proxy_api_url", f"http://127.0.0.1:{PROXY_API_PORT}")
 else:
     raise SystemExit(f"Unknown spawner {target!r}. Use 'local' or 'kubernetes'.")
 

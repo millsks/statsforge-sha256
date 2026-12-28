@@ -47,6 +47,7 @@ To see access being removed, edit `.dev/users.json` while a session is running, 
 - [Decision log](docs/decisions/README.md): what is settled and what is open
 - [Development](docs/guides/development.md): local commands, problems and Windows
 - [Entitlements](docs/guides/entitlements.md): match your IdP's names
+- [Processes and ports](docs/guides/processes-and-ports.md): what runs, what it listens on and who connects
 - [Database](docs/guides/database.md): schemas, roles and grants
 - [Packs](docs/guides/packs.md): make your own
 

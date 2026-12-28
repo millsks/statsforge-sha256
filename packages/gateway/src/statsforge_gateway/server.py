@@ -6,7 +6,7 @@ import logging
 import os
 import tempfile
 
-from statsforge_hub.settings import load_settings
+from statsforge_hub.settings import GATEWAY_PORT, load_settings
 from tornado import web
 
 from .access import AccessDenied, HubClient, find_target
@@ -138,7 +138,7 @@ async def serve():
     )
     hub = HubClient(os.environ["STATSFORGE_HUB_API_URL"], os.environ["STATSFORGE_DATA_API_TOKEN"])
     app = make_app(settings, hub, database, options.get("max_transfer_mb", 2048) << 20)
-    app.listen(options.get("port", 8082), address=options.get("listen", "127.0.0.1"))
+    app.listen(options.get("port", GATEWAY_PORT), address=options.get("listen", "127.0.0.1"))
     try:
         await asyncio.Event().wait()
     finally:

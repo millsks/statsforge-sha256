@@ -49,3 +49,20 @@ def test_people_without_a_team():
     assert refused.status_code == 403
     browser, _ = steps.sign_in(URL, "eli")
     assert "set up yet" in browser.get(f"{URL}/hub/spawn", timeout=30).text
+
+
+def test_only_the_documented_ports_are_open():
+    import psutil
+    from statsforge_cli.dev import Project
+
+    project = Project(ROOT)
+    main = psutil.Process(int((project.run / "dev.pid").read_text()))
+    listening, sessions = set(), set()
+    for process in [main, *project.processes()]:
+        session = "/sessions/" in process.environ().get("HOME", "")
+        for connection in process.net_connections("tcp"):
+            if connection.status == psutil.CONN_LISTEN:
+                assert connection.laddr.ip == "127.0.0.1", process.cmdline()
+                (sessions if session else listening).add(connection.laddr.port)
+    assert listening == set(project.ports.values())
+    assert sessions  # left running by the tests above, each on a random port

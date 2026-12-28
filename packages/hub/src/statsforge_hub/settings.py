@@ -7,6 +7,9 @@ from pathlib import Path
 
 from .claims import DEFAULT_PATTERN, EntitlementRules, is_slug
 
+# docs/guides/processes-and-ports.md lists these, and a test keeps the two in step.
+WEB_PORT, PROXY_API_PORT, HUB_PORT, GATEWAY_PORT, SESSION_PORT = 8000, 8001, 8081, 8082, 8888
+
 
 class SettingsError(ValueError):
     pass
