@@ -185,4 +185,9 @@ The end-to-end tests start a real hub and try to cross team boundaries.
 - **SAS and Parquet libraries are read-only.** Object storage isn't built yet.
 - **The gateway reads whole columns and rows, not totals.** Grouping happens in the session for now.
 - **The admin role** has no extra powers beyond `member` yet.
-- **No license has been chosen**, so others can't legally reuse this code yet.
+
+## License
+
+Statsforge is licensed under [Apache 2.0](LICENSE). SAS is a registered trademark of SAS Institute Inc. This project isn't affiliated with or endorsed by SAS Institute.
+
+Packages installed by Pixi keep their own licenses. Most are BSD, MIT or Apache. The PostgreSQL drivers (psycopg) are LGPL, and are used as separate, unmodified libraries. If you share container images, include the license texts of the packages inside them.

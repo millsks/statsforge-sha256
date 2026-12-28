@@ -39,7 +39,7 @@ class LocalTeamSpawner(SimpleLocalProcessSpawner):
         self.args = ["--LabApp.extension_manager=readonly"]
         if os.geteuid() == 0:  # development containers often run as root
             self.args.append("--allow-root")
-        self.home_dir = str(root)
+        self.home_dir = str(root / "home")  # as on Kubernetes, so settings files stay out of the file list
         self.notebook_dir = str(root)
         self.environment = {
             "PATH": f"{environment / 'bin'}:{os.defpath}",
