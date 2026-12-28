@@ -7,6 +7,7 @@ Statuses: **decided**, **proposed** (recommended, not confirmed) and **open** (n
 | Area | Decision |
 | --- | --- |
 | Name | Statsforge, with the pack builder called the foundry |
+| License | Apache 2.0. It is compatible with the components and has a clear patent grant. |
 | Foundation | Its own project on JupyterHub and JupyterLab, without Nebari or Helm |
 | Packaging | Everything installed through Pixi, in one monorepo |
 | Adding packages | Anyone can add packages in their own Pixi projects, using `pixi-kernel`, from channels and mirrors an administrator approves. Packs stay fixed. Built for local use; [issue 33](https://github.com/millsks/statsforge/issues/33) tracks the rest. |
@@ -29,7 +30,6 @@ Statuses: **decided**, **proposed** (recommended, not confirmed) and **open** (n
 | --- | --- | --- |
 | Pack images | A separate image for each pack | Keeps the application image small, and packs change on their own |
 | Windows developers | WSL 2 for the whole app, and a native environment for everything except the hub | JupyterHub doesn't run on Windows, and WSL matches production |
-| License | Apache 2.0 | Compatible with the components, with a clear patent grant |
 
 ## Open
 
