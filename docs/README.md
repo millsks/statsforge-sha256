@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | [`architecture/`](architecture/README.md) | How Statsforge is designed and why | [Architecture](architecture/README.md) |
 | [`decisions/`](decisions/README.md) | What has been decided, what is proposed and what is still open | [Decision log](decisions/README.md) |
-| [`guides/`](guides/) | How to do one task | [Development](guides/development.md), [Processes and ports](guides/processes-and-ports.md), [Entitlements](guides/entitlements.md), [Database](guides/database.md), [Packs](guides/packs.md), [Projects](guides/projects.md), [Package sources](guides/package-sources.md), [Scan SAS programs](guides/scan-sas-programs.md) |
+| [`guides/`](guides/) | How to do one task | [Development](guides/development.md), [Processes and ports](guides/processes-and-ports.md), [Entitlements](guides/entitlements.md), [Database](guides/database.md), [Packs](guides/packs.md), [Projects](guides/projects.md), [Package sources](guides/package-sources.md), [Scan SAS programs](guides/scan-sas-programs.md), [Compare results with SAS](guides/compare-with-sas.md) |
 | [`infographics/`](infographics/README.md) | Visual pages for people new to Statsforge | [Meet Statsforge](infographics/README.md) |
 
 To run Statsforge on your own machine, see the [main README](../README.md).
