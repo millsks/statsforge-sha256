@@ -13,7 +13,8 @@ What Statsforge is, how it stands in for SAS, who it's for, and what is built or
 ## Keep it current
 
 - When a part is finished, change its stage in the list near the end of the file: `0` is built, `1` is next and `2` is planned. The count updates by itself.
-- Update the "SAS to Statsforge" table and the roadmap rows in the same pull request.
+- Update the "SAS to Statsforge" table in the same pull request.
+- Check the six-month roadmap each month. Its steps, dates and tasks are in the list named `T`. The dates are a proposal, so change them when the plan changes.
 - Replace `meet-statsforge.png` if the top of the page changes.
 - Mark something as built only when it works, and keep the note that says where it has been tested.
 - Use only made-up people, teams and data.
