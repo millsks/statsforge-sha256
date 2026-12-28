@@ -95,7 +95,7 @@ def test_connections_formats_and_outputs():
 
 
 def test_reports_leave_out_passwords_paths_and_data(tmp_path):
-    (tmp_path / "a|b.sas").write_text(
+    (tmp_path / "a.sas").write_text(
         "libname wh oracle user=pat password='hunter2' path='PRODDB';\n"
         "%let db_password = hunter3;\n"
         "proc print; where name = 'Jane Doe'; run; /* call Jane on 555-0100 */\n"
@@ -109,6 +109,7 @@ def test_reports_leave_out_passwords_paths_and_data(tmp_path):
     for text in (scan.markdown(found), scan.table(found), scan.summary(found)):
         for secret in ("hunter", "Jane", "PRODDB", "555", "secret/server", "pat "):
             assert secret not in text
+    found.programs[0].name = "a|b.sas"  # Windows doesn't allow this name, but Linux does
     assert "a\\|b.sas" in scan.markdown(found)
 
 
