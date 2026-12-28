@@ -72,10 +72,25 @@ The gateway reads the file on every request, so a new password works without a r
 
 Keep the old password valid until the new one is in place, or alternate between two accounts. Otherwise installs fail in between. Installed packages and running notebooks aren't affected.
 
+## Artifactory
+
+| Repository type | Address |
+| --- | --- |
+| Conda | `https://<server>/artifactory/api/conda/<repository>` |
+| PyPI | `https://<server>/artifactory/api/pypi/<repository>/simple` |
+
+- **Use a virtual repository** when you can. One address then covers your internal packages and the public ones that Artifactory caches.
+- **Sign in** with an identity token. Set `username` to the account it belongs to, or leave `username` out to send the token by itself. In Artifactory, give the account read access to only the repositories it needs.
+- **Limit a repository to some people** with Artifactory's own permissions and `sign_in = "personal"`.
+- **Cloud storage:** the gateway asks Artifactory to send files itself instead of redirecting to S3 or a similar service, so you need a firewall rule only for Artifactory. If your server redirects anyway, the gateway follows, without passing on the password.
+- **Blocked packages:** if a policy blocks a download, Pixi shows error 403. The gateway's log names the file.
+
+To try your own server from your computer, add the source to `statsforge.toml`, put your token in `.dev/secrets/sources/<source name>`, and restart `pixi run dev`. Then make a project with `sources=["<source name>"]`. Don't commit your server's address if it's private.
+
 ## Good to know
 
 - **Lock files keep the gateway's address.** If `[package_gateway] url` or a source's name changes, existing projects need `pixi.toml` and `pixi.lock` updated.
 - **Passwords never appear** in a session, project file, lock file or log. Each package download is logged with the user, team and source.
 - **Company certificates:** set `SSL_CERT_FILE` for the gateway if your repository uses a private certificate authority. `HTTPS_PROXY` works too.
 - **People can still edit a project to use another address.** Network rules have to block that, and [issue 34](https://github.com/millsks/statsforge/issues/34) tracks them. With the gateway, sessions don't need any outside access for packages.
-- **Tested with** a made-up private channel, conda-forge and PyPI, but not yet with Artifactory, Nexus or a similar product.
+- **Tested with** conda-forge, PyPI and made-up servers that need a password, including one that copies Artifactory's layout. It hasn't been tried with a real Artifactory server yet.
