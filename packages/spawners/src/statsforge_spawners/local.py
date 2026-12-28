@@ -2,9 +2,11 @@
 
 import json
 import os
+import shutil
 from pathlib import Path
 
 from jupyterhub.spawner import SimpleLocalProcessSpawner
+from tornado import web
 from traitlets import Unicode
 
 
@@ -23,12 +25,20 @@ class LocalTeamSpawner(SimpleLocalProcessSpawner):
         environment = Path(self.environments_dir) / launch.pack.environment
         command = environment / "bin" / "jupyterhub-singleuser"
         if not command.exists():
-            raise RuntimeError(f"Run `pixi install -e {launch.pack.environment}` first.")
+            message = f"This pack isn't installed on this computer. Run: pixi install -e {launch.pack.environment}"
+            error = web.HTTPError(500, message)
+            error.jupyterhub_message = message
+            raise error
 
         root = data / "sessions" / launch.user_slug / launch.team_slug
         root.mkdir(parents=True, exist_ok=True)
         _link(root / "home", data / "homes" / launch.user_slug)
         _link(root / "team", data / "teams" / launch.team_slug)
+
+        starters = settings.dev.get("starter_files")
+        for file in sorted((settings.path.parent / starters).glob("*")) if starters else ():
+            if not (root / "home" / file.name).exists():
+                shutil.copy(file, root / "home")
 
         libraries = {}
         for name, library in launch.team.libraries.items():

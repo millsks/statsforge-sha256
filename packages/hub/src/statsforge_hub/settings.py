@@ -54,6 +54,7 @@ class Settings:
     entitlements: EntitlementRules
     kubernetes: dict
     data: dict
+    dev: dict
     packs: dict[str, Pack]
     organizations: dict[str, Organization]
 
@@ -171,6 +172,7 @@ def load_settings(path: str | Path) -> Settings:
         entitlements=entitlements,
         kubernetes=data.get("kubernetes", {}),
         data=data.get("data", {}),
+        dev=data.get("dev", {}),
         packs={name: catalog[name] for name in enabled},
         organizations=organizations,
     )
