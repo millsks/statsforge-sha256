@@ -14,7 +14,7 @@ Statuses: **decided**, **proposed** (recommended, not confirmed) and **open** (n
 | Access | OIDC through PingFederate or another IdP. Organization, team and role come from claims that share a common prefix. |
 | Sessions | Each session belongs to exactly one team |
 | Data sources | SAS files on shared drives, databases, warehouses and object storage |
-| Shared drives | Access is granted per team |
+| Shared drives | Access is granted per team. SAS drives are mounted read-only, and results are saved to team storage or PostgreSQL. This protects the original data, and Python can't write `.sas7bdat` files that SAS can open. |
 | SAS programs | Python equivalents only. Existing SAS code is converted, not executed. |
 | Database | One PostgreSQL 17 database, with an app schema and one or more schemas per team. DuckDB is an optional tool in packs. No Redis. |
 | Database access | One read role and one read/write role, held by a data gateway. Claims decide what each team reaches. |
@@ -23,7 +23,6 @@ Statuses: **decided**, **proposed** (recommended, not confirmed) and **open** (n
 
 | Area | Proposal | Why |
 | --- | --- | --- |
-| SAS drives | Mount them read-only, and save results to team storage or PostgreSQL | Protects the original data, and Python can't write `.sas7bdat` files that SAS can open |
 | License | Apache 2.0 | Compatible with the components, with a clear patent grant |
 
 ## Open
