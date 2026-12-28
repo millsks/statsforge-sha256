@@ -88,6 +88,10 @@ pixi run -e py315 test
 
 Run `pixi run setup` once first. The end-to-end tests start a real hub and try to cross team boundaries.
 
+## Get involved
+
+See [Contributing](CONTRIBUTING.md). Report security problems privately, as the [security policy](SECURITY.md) explains.
+
 ## Known limits
 
 - **Local sessions aren't isolated.** They all run as you. The settings file has to opt in, and it must never be used on a shared server.
