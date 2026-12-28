@@ -4,9 +4,9 @@ import sys
 from pathlib import Path
 
 import pytest
-from statsforge_cli import dev, main
-from statsforge_cli.localdb import HUB, READER, WRITER, LocalDatabase
-from statsforge_cli.project import ProjectError
+from statsforge import dev, main
+from statsforge.localdb import HUB, READER, WRITER, LocalDatabase
+from statsforge.project import ProjectError
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="these commands don't run on Windows")
 

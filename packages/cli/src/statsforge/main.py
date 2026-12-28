@@ -2,6 +2,7 @@
 
 import argparse
 import sys
+from importlib import metadata
 from pathlib import Path
 
 from . import project, scan
@@ -10,6 +11,12 @@ from . import project, scan
 def _local(args, root) -> int:
     if sys.platform == "win32":
         raise project.ProjectError("The hub doesn't run on Windows. See docs/guides/development.md.")
+    try:
+        import statsforge_hub  # noqa: F401
+    except ImportError:
+        raise project.ProjectError(
+            f"This command needs the rest of Statsforge. In a copy of the repository, use `pixi run {args.command}`."
+        ) from None
     from . import dev
 
     if args.command == "setup":
@@ -48,6 +55,7 @@ def _scan(args) -> int:
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="statsforge")
+    parser.add_argument("--version", action="version", version=f"statsforge {metadata.version('statsforge')}")
     commands = parser.add_subparsers(dest="command", required=True)
     prepare = commands.add_parser("setup", help="prepare this copy for development")
     prepare.add_argument("--all-packs", action="store_true", help="install every pack, not only data science")

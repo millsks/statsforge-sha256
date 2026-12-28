@@ -28,7 +28,7 @@ def test_the_defaults_in_the_code():
 
 @pytest.mark.skipif(sys.platform == "win32", reason="local commands don't run on Windows")
 def test_the_local_settings():
-    from statsforge_cli.dev import Project
+    from statsforge.dev import Project
 
     assert set(Project(ROOT).ports.values()) == set(PORTS.values()) - {PORTS["Session"]}
 

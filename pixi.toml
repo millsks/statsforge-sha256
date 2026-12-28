@@ -93,7 +93,7 @@ tomlkit = "*"
 hatchling = "*"
 
 [feature.dev.pypi-dependencies]
-statsforge-cli = { path = "packages/cli", editable = true }
+statsforge = { path = "packages/cli", editable = true }
 
 # A throwaway server for tests. It has its own environment because its client library
 # version differs from the one the Python drivers use.
@@ -114,6 +114,16 @@ playwright-python = "*"
 [feature.demos.tasks]
 record = { cmd = "python demos/record.py", description = "Record the demo videos again" }
 
+# Builds and checks the package that goes to PyPI, on the oldest Python it supports.
+[feature.release.dependencies]
+python = "3.11.*"
+hatchling = "*"
+pip = "*"
+twine = "*"
+
+[feature.release.tasks]
+package = { cmd = "python release/check_package.py", description = "Build the package and try it outside the repository" }
+
 [environments]
 default = { features = ["py314", "hub", "gateway", "session", "dev"] }
 # Everything except the hub, for working on Windows without WSL.
@@ -126,6 +136,7 @@ visualization = { features = ["py314", "session", "visualization"] }
 py315 = { features = ["py315", "hub", "gateway", "session", "dev"] }
 postgres17 = { features = ["postgres17"], no-default-feature = true }
 demos = { features = ["demos"], no-default-feature = true }
+release = { features = ["release"], no-default-feature = true }
 data-science-py315 = { features = ["py315", "session", "data-science"] }
 
 

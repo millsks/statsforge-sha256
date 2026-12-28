@@ -45,7 +45,7 @@ pixi run lint
 3. Say what changed and why. Write `Closes #123` if it finishes an issue.
 4. Wait for the checks to pass. They run on Linux, macOS and Windows, and build the container images.
 
-A maintainer reviews and merges it.
+A maintainer reviews and merges it. [Releasing](docs/guides/releasing.md) covers what happens after that.
 
 ## Keep private things out
 
