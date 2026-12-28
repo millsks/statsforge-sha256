@@ -1,0 +1,31 @@
+# Decision log
+
+Statuses: **decided**, **proposed** (recommended, not confirmed) and **open** (needs an answer). The reasoning is in the [architecture](../architecture/README.md).
+
+## Decided
+
+| Area | Decision |
+| --- | --- |
+| Name | Statsforge, with the pack builder called the foundry |
+| Foundation | Its own project on JupyterHub and JupyterLab, without Nebari or Helm |
+| Packaging | Everything installed through Pixi, in one monorepo |
+| Python | 3.14, with a path to 3.15 |
+| Footprint | One namespace for the whole application |
+| Access | OIDC through PingFederate or another IdP. Organization, team and role come from claims that share a common prefix. |
+| Sessions | Each session belongs to exactly one team |
+| Data sources | SAS files on shared drives, databases, warehouses and object storage |
+| Shared drives | Access is granted per team. SAS drives are mounted read-only, and results are saved to team storage or PostgreSQL. This protects the original data, and Python can't write `.sas7bdat` files that SAS can open. |
+| SAS programs | Python equivalents only. Existing SAS code is converted, not executed. |
+| Database | One PostgreSQL 17 database, with an app schema and one or more schemas per team. DuckDB is an optional tool in packs. No Redis. |
+| Database access | One read role and one read/write role, held by a data gateway. Claims decide what each team reaches. |
+
+## Proposed
+
+| Area | Proposal | Why |
+| --- | --- | --- |
+| License | Apache 2.0 | Compatible with the components, with a clear patent grant |
+
+## Open
+
+- Are the SAS drives on storage that can be exported over NFS?
+- How will file permissions map to OpenShift's arbitrary user IDs?
