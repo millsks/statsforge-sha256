@@ -2,8 +2,9 @@
 
 import argparse
 import sys
+from pathlib import Path
 
-from . import project
+from . import project, scan
 
 
 def _local(args, root) -> int:
@@ -27,6 +28,24 @@ def _local(args, root) -> int:
     return 0
 
 
+def _scan(args) -> int:
+    formats = {".md": scan.markdown, ".csv": scan.table}
+    if args.report and args.report.suffix.lower() not in formats:
+        raise project.ProjectError("The report's name has to end in .md or .csv.")
+    if not args.folder.exists():
+        raise project.ProjectError(f"{args.folder} doesn't exist.")
+    found = scan.scan_folder(args.folder)
+    if not found.programs and not found.unread:
+        raise project.ProjectError(f"No .sas files in {args.folder}.")
+    print(scan.summary(found))
+    if args.report:
+        args.report.write_text(formats[args.report.suffix.lower()](found), encoding="utf-8")
+        print(f"\nReport saved to {args.report}")
+    else:
+        print("\nAdd `--report scan.md` for the details, or `--report scan.csv` for a spreadsheet.")
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="statsforge")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -37,6 +56,10 @@ def main(argv=None):
     commands.add_parser("stop", help="stop anything that was left running")
     clean = commands.add_parser("reset", help="stop, then delete all local data")
     clean.add_argument("--yes", action="store_true", help="don't ask first")
+
+    look = commands.add_parser("scan", help="report what a folder of SAS programs uses, without running them")
+    look.add_argument("folder", type=Path)
+    look.add_argument("--report", type=Path, help="save the details to a .md or .csv file")
 
     foundry = commands.add_parser("foundry", help="create and build packs").add_subparsers(dest="action", required=True)
     new = foundry.add_parser("new", help="create a pack")
@@ -52,6 +75,8 @@ def main(argv=None):
 
     args = parser.parse_args(argv)
     try:
+        if args.command == "scan":
+            return _scan(args)
         root = project.find_root()
         if args.command in ("setup", "dev", "stop", "reset"):
             return _local(args, root)

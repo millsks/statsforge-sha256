@@ -14,7 +14,7 @@ Made-up SAS programs that show the kinds of work teams do in SAS. They give Stat
 | [`07_macro_batch.sas`](07_macro_batch.sas) | Repeats a report for each region | Macros, code written by code, hash objects | Hard |
 | [`08_nightly_load.sas`](08_nightly_load.sas) | Loads a file into a warehouse and sends an email | Oracle, pass-through SQL, pipes, shell commands | Hard |
 
-The effort is a judgment, not a measurement.
+The effort is a judgment, not a measurement. The [scanner](../../docs/guides/scan-sas-programs.md) should reach the same one, and a test checks that it does.
 
 ## Not yet run in SAS
 
