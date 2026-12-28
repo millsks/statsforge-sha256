@@ -116,7 +116,7 @@ def test_member_gets_a_working_session(site):
 
 
 def session_environment(folder, user, team):
-    home = str(folder / ".dev/sessions" / user / team.replace("/", "--"))
+    home = str(folder / ".dev/sessions" / user / team.replace("/", "--") / "home")
     for process in psutil.process_iter():
         try:
             environment = process.environ()
