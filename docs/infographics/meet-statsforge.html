@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meet Statsforge</title>
+<meta name="claude:search" content="Interactive infographic about Statsforge, an open-source platform for moving analytics from SAS to Python. Switch between today, next and the full platform to see its parts fill in, pick a made-up person to see which data they can reach, and compare SAS features with their counterparts. Calm white and light gray layout with a deep blue-green top bar and steel blue, straw yellow and plum accents, and a light, dark or automatic color switch. Also a product overview or one-page explainer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Sofia+Sans+Condensed:wght@800&display=swap">
+<style>
+/* The page sets data-look on <body> itself, so no viewer setting can override the switch. */
+/* Statsforge palette, from the colors of tempered steel: straw, violet and blue, on iron and stone. */
+body{color-scheme:light;--bg:#ffffff;--ink:#1c2830;--soft:#5b666d;--hair:#d5d8d6;--tint:#f5f4f0;--pane:#e8e8e2;--lilac:#e4edf2;--say:#74466c;--pick:#1f3440;--onpick:#ffffff;--bar:#1f3440;--smoke:#1f3440;--built:#2a6080;--onbuilt:#ffffff;--num:#2a6080;--gold:#ebcb7c;--pale:#fbf5e3;--coal:#1c2830;--red:#2a6080}
+body[data-look=dark]{color-scheme:dark;--bg:#12181c;--ink:#edf0ee;--soft:#a3afb5;--hair:#3a464d;--tint:#1a2227;--pane:#27323a;--lilac:#1f3542;--say:#dcaed3;--pick:#edf0ee;--onpick:#12181c;--bar:#0c1114;--smoke:#a3afb5;--built:#357299;--onbuilt:#ffffff;--num:#92c5e2;--gold:#ebcb7c;--pale:#2a2718;--coal:#1c2830;--red:#92c5e2}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(40px,6vw,84px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+h1,h2,h3{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.02;margin:0;text-wrap:balance}
+h2{font-size:clamp(34px,5vw,52px);max-width:32ch;margin-bottom:14px}h3{font-size:27px}
+p{margin:0;max-width:66ch}a{color:var(--say)}.soft{color:var(--soft)}.lead{font-size:19px;margin-bottom:28px}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px}
+a:focus-visible,button:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>nav{position:sticky;top:0;z-index:3;background:var(--bar);color:#fff;display:flex;align-items:center;padding:0 max(5vw,16px);gap:16px}
+nav .links{flex:1;display:flex;gap:18px;overflow-x:auto;scrollbar-width:none}nav a{flex:none;color:#fff;text-decoration:none;padding:13px 0;font-weight:600}nav a:hover{text-decoration:underline}
+.mode{flex:none;display:flex;border:1px solid #ffffff80}.mode button{background:none;border:0;padding:0 11px;font-size:15px;font-weight:600}.mode button[aria-pressed=true]{background:#fff;color:#1f3440}</style>
+<nav aria-label="Sections"><div class="links"><a href="#why">Why a platform</a><a href="#swap">SAS to Statsforge</a><a href="#access">Who sees what</a><a href="#people">Who it’s for</a><a href="#fit">Where it fits</a><a href="#move">How to move</a><a href="#road">What’s next</a></div>
+<div class="mode" id="mode" role="group" aria-label="Color mode"><button data-m="light">Light</button><button data-m="dark">Dark</button><button data-m="auto">Auto</button></div></nav>
+
+<style>
+.hero{background:var(--tint)}
+.hero .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(24px,4vw,60px);align-items:center}
+h1{font-size:clamp(60px,8vw,104px);letter-spacing:-.02em;line-height:.9;margin-bottom:20px}
+.hero .big{font-size:clamp(19px,2vw,23px);line-height:1.4;margin-bottom:26px}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick button{border:2px solid var(--soft);background:none;padding:8px 18px;font-weight:650}
+.pick button[aria-pressed=true]{background:var(--pick);color:var(--onpick);border-color:var(--pick)}
+.count{display:flex;align-items:baseline;gap:12px;margin:22px 0 10px}.count b{color:var(--num);font:800 76px/1 "Sofia Sans Condensed","Arial Narrow",sans-serif}
+.lay{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:6px;font-weight:700}
+.lay div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.lay button{border:2px dashed var(--soft);background:none;padding:6px 8px;font-size:15px;font-weight:600;line-height:1.15;min-height:54px;text-align:left;transition:background .5s,color .3s}
+.lay button.on{background:var(--built);color:var(--onbuilt);border:2px solid var(--built)}
+.lay button.new{background:var(--gold);color:var(--coal);border:2px solid var(--gold)}
+.lay button[aria-pressed=true]{box-shadow:0 0 0 2px var(--tint),0 0 0 5px var(--ink)}
+.tell{background:var(--bg);border:2px solid var(--hair);padding:16px 18px;margin-top:16px;min-height:112px}.tell b{font-size:19px}
+@media(max-width:960px){.hero .in{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:960px){.tell{position:sticky;bottom:10px;z-index:2;border-color:var(--ink)}}
+@media(max-width:560px){.lay{grid-template-columns:minmax(0,1fr);gap:4px;margin-bottom:12px}.lay div{grid-template-columns:repeat(2,minmax(0,1fr))}.lay button{min-height:48px}}
+</style>
+<header class="band hero" id="platform"><div class="in">
+<div>
+<h1>Statsforge</h1>
+<p class="big">An open platform for teams moving their analytics from SAS to Python. People sign in, pick their team, and start working with data and tools that are already set up.</p>
+<div class="pick" id="stages" role="group" aria-label="Choose a stage"></div>
+<p class="count"><b id="n"></b><span id="nt"></span></p>
+<p>Parts vary in size. What’s built runs on a developer’s computer, with made-up data. It isn’t ready for real data yet.</p>
+</div>
+<div>
+<div id="stack"></div>
+<div class="tell" id="tell" aria-live="polite"></div>
+</div>
+</div></header>
+
+
+
+<style>
+.why{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:0;margin-top:26px}
+.why>div{padding:clamp(22px,3vw,38px)}.why .a{background:var(--tint)}.why .b{background:var(--pane)}
+.why h3{margin-bottom:18px}.why .a li{font:800 34px/1.2 "Sofia Sans Condensed","Arial Narrow",sans-serif}
+.why ul{list-style:none;margin:0;padding:0}.why .b li{padding:12px 0;border-top:1px solid #8886}.why .b b{display:inline-block;min-width:10.4em}
+@media(max-width:760px){.why{grid-template-columns:minmax(0,1fr)}.why .b b{display:block}}
+</style>
+<section class="band" id="why"><div class="in">
+<h2>Replacing SAS takes more than a new language</h2>
+<p class="lead">Notebooks alone leave each team to build the rest for itself.</p>
+<div class="why">
+<div class="a"><h3>Python already covers</h3><ul><li>Statistics</li><li>Data preparation</li><li>Charts</li><li>Machine learning</li></ul></div>
+<div class="b"><h3>Companies also rely on SAS for</h3><ul>
+<li><b>Control</b> Each team sees only its own data.</li>
+<li><b>Repeatable results</b> The same program gives the same answer next year.</li>
+<li><b>Finished work</b> Reports go out formatted, on schedule.</li>
+<li><b>Access without code</b> Many people work through menus.</li>
+<li><b>Proof</b> Auditors can ask where a number came from.</li></ul></div>
+</div></div></section>
+
+<style>
+.swap{background:var(--tint)}
+.row{display:grid;grid-template-columns:minmax(0,4fr) 44px minmax(0,7fr) 118px;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--soft)}
+.row b{font:800 25px/1.1 "Sofia Sans Condensed","Arial Narrow",sans-serif}.row svg{width:44px;height:16px}
+.tag{font-size:15px;font-weight:700;padding:5px 10px;text-align:center;border:2px solid var(--soft)}
+.tag.t0{background:var(--built);color:var(--onbuilt);border-color:var(--built)}.tag.t1{background:var(--gold);color:var(--coal);border-color:var(--gold)}.tag.t2{border-style:dashed}
+.code{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:34px}
+pre{margin:10px 0 0;padding:18px;overflow-x:auto;background:var(--bg);border:1px solid var(--hair);font:14px/1.6 ui-monospace,Menlo,Consolas,monospace}
+@media(max-width:760px){.row{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.row svg{display:none}.row span:nth-of-type(1){grid-row:2;grid-column:1/-1}.code{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band swap" id="swap"><div class="in">
+<h2>Each part of SAS has a counterpart in the design</h2>
+<p class="lead">Statsforge doesn’t run SAS programs. They’re rebuilt in Python and checked against the original.</p>
+<div id="rows"></div>
+<div class="code">
+<div><h3>A summary in SAS</h3><pre tabindex="0">libname fraud "/data/fraud";
+
+proc means data=fraud.alerts sum;
+  class region;
+  var amount;
+run;</pre></div>
+<div><h3>The same summary in Statsforge</h3><pre tabindex="0">from statsforge_sas import lib
+
+alerts = lib("fraud")["alerts"].read()
+
+(alerts.groupby("REGION")["AMOUNT"]
+       .sum())</pre></div>
+</div></div></section>
+
+<style>
+.gate{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,3fr) minmax(0,5fr);gap:clamp(16px,3vw,44px);margin-top:26px;align-items:stretch}
+.gate>div{display:flex;flex-direction:column;gap:12px}.gate h3{font-size:24px}
+.badge{justify-content:flex-end;background:var(--lilac);padding:20px;flex:1;display:flex;flex-direction:column;gap:8px}.badge b{font:800 40px/1 "Sofia Sans Condensed","Arial Narrow",sans-serif}
+.door{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 14px;border:2px solid var(--hair);color:var(--soft)}
+.door svg{width:40px;height:52px}.door b{color:var(--ink)}.door.open{border-color:var(--say);background:var(--tint)}.door em{font-style:normal;font-weight:700}.door.open em{color:var(--say)}
+.leaf{transform-origin:6px 26px;transition:transform .5s;fill:var(--soft)}.open .leaf{transform:scaleX(.35);fill:var(--say)}
+.door em{text-align:right}.door.other{border-style:dashed;border-color:var(--say)}.door.other em{color:var(--say);font-weight:600}.badge .pick{margin-bottom:auto}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:34px}.facts p{border-top:4px solid var(--smoke);padding-top:12px}
+@media(max-width:860px){.gate{grid-template-columns:minmax(0,1fr)}}@media(max-width:640px){.facts{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band acc" id="access"><div class="in">
+<h2>Your sign-in system decides who sees which data</h2>
+<p class="lead">Pick a made-up person to see which doors open. These rules work today.</p>
+<div class="pick" id="who" role="group" aria-label="Choose a person"></div>
+<div class="gate" aria-live="polite">
+<div><h3>Your company says</h3><div class="badge" id="claim"></div></div>
+<div><h3>Statsforge starts</h3><div class="badge" id="sess"></div></div>
+<div><h3>They can reach</h3><div id="doors" style="display:grid;gap:8px"></div></div>
+</div>
+<div class="facts"><p><b>Passwords stay out.</b> Two gateways hold the shared ones, so no one’s workspace contains them.</p><p><b>Access is rechecked.</b> When someone leaves a team, their workspace stops at the next check.</p><p><b>Use is recorded.</b> Each table read, save and package download is logged by person and team.</p></div>
+</div></section>
+
+<style>
+.ppl{background:var(--tint)}.ppl .lead{opacity:.8}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(18px,2.4vw,34px);margin-top:26px}
+.four svg{width:100%;height:120px;display:block;margin-bottom:14px}.four h3{margin-bottom:8px}.four p+p{margin-top:10px}.four .now{font-weight:700}
+@media(max-width:900px){.four{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.four{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band ppl" id="people"><div class="in">
+<h2>In the full platform, everyone gets a way to work</h2>
+<div class="four">
+<div><svg viewBox="2 8 180 108" preserveAspectRatio="xMinYMid" aria-hidden="true"><rect x="2" y="8" width="180" height="108" fill="var(--pane)"/><path d="M52 40 26 62l26 22M96 40l26 22-26 22" fill="none" stroke="var(--smoke)" stroke-width="10"/></svg><h3>People who write SAS code</h3><p>Rebuild a program with procedures that feel familiar, then compare it with the old output.</p><p class="now">Today: notebooks and standard Python tools</p></div>
+<div><svg viewBox="2 8 180 108" preserveAspectRatio="xMinYMid" aria-hidden="true"><rect x="2" y="8" width="180" height="108" fill="var(--pane)"/><path d="M22 26h140v18H22zM22 54h140v18H22z" fill="var(--bg)"/><path d="M104 82h58v22h-58z" fill="var(--smoke)"/></svg><h3>People who use menus</h3><p>Browse data, filter and summarize with forms, and keep the Python those forms write.</p><p class="now">Today: not yet</p></div>
+<div><svg viewBox="2 8 180 108" preserveAspectRatio="xMinYMid" aria-hidden="true"><rect x="2" y="8" width="180" height="108" fill="var(--pane)"/><path d="M24 74h26v30H24zM60 54h26v50H60zM96 62h26v42H96z" fill="var(--bg)"/><path d="M132 28h26v76h-26z" fill="var(--smoke)"/></svg><h3>People who read results</h3><p>Open a report or dashboard at a fixed address, refreshed on a schedule.</p><p class="now">Today: not yet</p></div>
+<div><svg viewBox="2 8 180 108" preserveAspectRatio="xMinYMid" aria-hidden="true"><rect x="2" y="8" width="180" height="108" fill="var(--pane)"/><path d="M22 36h140M22 62h140M22 88h140" stroke="var(--soft)" stroke-width="7"/><circle cx="60" cy="36" r="12" fill="var(--smoke)"/><circle cx="122" cy="62" r="12" fill="var(--smoke)"/><circle cx="84" cy="88" r="12" fill="var(--smoke)"/></svg><h3>People who run it</h3><p>Manage teams, limits and packages in one place, and send records to the security team.</p><p class="now">Today: one settings file</p></div>
+</div></div></section>
+
+<style>
+.fits{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr) minmax(0,3fr);margin-top:26px}.fits>div{padding:clamp(20px,2.6vw,34px)}
+.fits ul{margin:14px 0 0;padding:0;list-style:none}.fits li{padding:9px 0;border-top:1px solid #8887}
+@media(max-width:760px){.fits{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="fit"><div class="in">
+<h2>It suits most SAS programming, not every SAS product</h2>
+<p class="lead">SAS and Statsforge can run side by side. Each program moves when its replacement is proven.</p>
+<div class="fits">
+<div style="background:var(--pane);border-top:8px solid var(--smoke)"><h3>Good fit</h3><ul><li>Preparing data</li><li>Regular reports and summaries</li><li>Standard statistics and models</li><li>One-off analysis</li><li>New work, started in Python</li></ul></div>
+<div style="background:var(--pale);border-top:8px solid var(--gold)"><h3>Takes real effort</h3><ul><li>Large macro libraries</li><li>Thousands of old programs</li><li>Teams that work only through menus, until forms are built</li><li>Data far larger than memory</li></ul></div>
+<div style="border:2px solid var(--hair);border-top:8px solid var(--hair)"><h3>Not the goal</h3><ul><li>Running SAS programs as they are</li><li>Writing native SAS dataset files</li><li>Replacing specialized SAS products, such as those for fraud or risk</li></ul></div>
+</div></div></section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:26px}
+.steps div{padding:0 22px 0 0}.steps svg{width:calc(100% + 22px);height:74px;display:block;margin-bottom:12px}.steps h3{margin-bottom:6px}
+.done{background:var(--bg);border-left:0;padding:clamp(22px,3vw,38px);margin-top:36px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 34px;align-items:center}
+.done b{font:800 clamp(48px,7vw,84px)/.95 "Sofia Sans Condensed","Arial Narrow",sans-serif;color:var(--smoke)}
+@media(max-width:760px){.steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 0}.done{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="move" style="background:var(--tint)"><div class="in">
+<h2>Move one program at a time, with proof</h2>
+<div class="steps" id="steps"></div>
+<div class="done"><b>Jan 2026</b><div><p style="font-size:20px">A team of about 14 at Statistics Denmark finished moving from SAS to R, another open language. They tested on real tasks first, and left SAS code that worked well in place.</p><p style="margin-top:8px"><a href="https://www.dst.dk/ext/3592516640556/0/direktion/4-7-Transitioning-from-SAS-to-R-A-Case-Study-from-Customised-Statistics-(pdf)--pdf">Read the case study</a></p></div></div>
+</div></section>
+
+<style>
+.road a{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr) 110px;gap:16px;align-items:center;padding:16px 18px;margin-bottom:8px;text-decoration:none;color:var(--ink);border:2px dashed var(--soft);min-height:64px}
+.road a:hover b{text-decoration:underline}.road b{font:800 26px/1.05 "Sofia Sans Condensed","Arial Narrow",sans-serif}.road em{font-style:normal;font-weight:700}
+.road .r0{background:var(--built);color:var(--onbuilt);border:2px solid var(--built)}.road .r1{background:var(--gold);color:var(--coal);border:2px solid var(--gold)}
+@media(max-width:760px){.road a{grid-template-columns:minmax(0,1fr) auto}.road a span{grid-row:2;grid-column:1/-1}}
+footer{background:var(--tint);border-top:12px solid var(--smoke)}footer h2{font-size:clamp(44px,8vw,92px);line-height:.95}footer .in>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 50px;margin:28px 0}footer ul{margin:10px 0 0;padding:0;list-style:none}footer li{padding:9px 0;border-top:1px solid var(--soft);font-size:19px}footer a{color:var(--say);font-weight:700;font-size:20px}
+@media(max-width:600px){footer .in>div{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band road" id="road"><div class="in">
+<h2>Proof on one real program comes before more features</h2>
+<p class="lead">What that first program is missing decides the order of the planned work. Each line opens its list of tasks on GitHub.</p>
+<div id="roads"></div>
+</div></section>
+
+<footer class="band"><div class="in">
+<h2>Start with one SAS program</h2>
+<div><div><h3>What it takes</h3><ul><li>A program that matters to your team</li><li>Someone who knows how it works</li><li>Data you’re allowed to use for a trial</li></ul></div>
+<div><h3>What you get back</h3><ul><li>The same program, rebuilt in Python</li><li>A comparison of the results, number by number</li><li>A clear list of what’s still missing</li></ul></div></div>
+<p><a href="https://github.com/millsks/statsforge">github.com/millsks/statsforge</a></p>
+<p style="margin-top:18px;font-size:15px">Statsforge is open source under Apache 2.0, with no license fee per user. SAS is a registered trademark of SAS Institute Inc. Statsforge isn’t affiliated with or endorsed by SAS Institute.</p>
+</div></footer>
+
+<script>
+{
+const root=document.documentElement,night=matchMedia('(prefers-color-scheme:dark)');let mode='light';
+try{mode=localStorage.getItem('statsforge-color')||'light'}catch{}
+const paint=()=>{const look=mode==='auto'?root.dataset.theme||(night.matches?'dark':'light'):mode;document.body.dataset.look=look==='dark'?'dark':'light';
+ document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode))};
+document.getElementById('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(b){mode=b.dataset.m;paint();try{localStorage.setItem('statsforge-color',mode)}catch{}}});
+night.addEventListener('change',paint);const themeWatch=new MutationObserver(paint);themeWatch.observe(root,{attributes:true,attributeFilter:['data-theme']});paint();
+const $=i=>document.getElementById(i),GH='https://github.com/millsks/statsforge/';
+// name, stage (0 built, 1 next, 2 planned), description, issue
+const L=[
+['Work in',[['Notebooks',0,'JupyterLab in the browser, set up for the team someone chose at sign-in.'],['Menus and forms',2,'Filter, join and summarize without code. Each form shows the Python it writes.',47],['Data viewer',2,'Browse a team’s libraries and open a table like a spreadsheet.',25],['Shared dashboards',2,'Publish results at a fixed address for people who never open a notebook.',54]]],
+['Analyze',[['Python packs',0,'Approved sets of tools for data science, engineering and charts. So far, only the data science pack has been run in a session.',16],['Your own packages',0,'People add packages to their own projects, from public or private sources, without changing the pack.',33],['SAS-style procedures',2,'Frequencies, means and regressions with labels and output that SAS users recognize.',24],['Formatted reports',2,'Finished PDF, Excel, Word and web reports with totals, titles and a logo.',46]]],
+['Convert',[['Program scanner',1,'Reads a folder of SAS programs and reports what they use and how hard each is to move.',41],['Match with SAS',1,'Compares results with SAS output, number by number, and keeps a report as evidence.',42],['Drafted Python',2,'Turns SAS code into a first draft that a person reviews.',48],['DATA step helpers',2,'Tested helpers for merges, groups, retained values and missing values.',44]]],
+['Produce',[['Scheduled jobs',2,'Run notebooks and scripts on a schedule, with the team’s access.',26],['Chains and alerts',2,'Start jobs in order, retry failures and tell someone when one is late.',52],['Reviewed releases',2,'Move work from development to production with versions and approval.',53],['Model approval',2,'Register, approve and watch models over time.',56]]],
+['Trust',[['Team access',0,'Your sign-in system decides who belongs to which team, and who can only read.'],['Locked gateways',0,'Two gateways hold the shared passwords and check every request.'],['Result history',2,'Trace any result back to its data, code and packages.',55],['Central audit log',2,'Send every access record to the company’s own log system.',58]]],
+['Reach',[['SAS files',0,'SAS datasets, transport files and format catalogs open without SAS. Encrypted and unusual files still need testing.',12],['PostgreSQL',0,'Each team reads and saves tables in its own part of one database.'],['Other warehouses',2,'Connect to the databases and warehouses teams already use.',50],['Object storage',2,'Open large files in cloud-style storage by library name.',14]]],
+['Run on',[['Your computer',0,'Two commands set up and start everything on Linux or a Mac.'],['OpenShift',1,'Run for many teams on OpenShift or Kubernetes. The setup files are written but not yet tried on a cluster.',4],['A Linux server',2,'Run on one server, without Kubernetes.',20],['Admin page',2,'See and manage teams, limits and usage in one place.',59]]]];
+const all=L.flatMap(l=>l[1]),S=['Today','After the next steps','Full platform'];let stage=0,sel=all.find(b=>b[0]==='Team access');
+$('stages').innerHTML=S.map((s,i)=>`<button data-i="${i}">${s}</button>`).join('');
+$('stack').innerHTML=L.map(([n,b])=>`<div class="lay">${n}<div>${b.map(x=>`<button data-b="${all.indexOf(x)}">${x[0]}</button>`).join('')}</div></div>`).join('');
+const hero=()=>{
+ $('stages').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===stage));
+ $('stack').querySelectorAll('button').forEach(b=>{const x=all[b.dataset.b];b.className=x[1]>stage?'':x[1]===stage&&stage?'new':'on';b.setAttribute('aria-pressed',x===sel)});
+ $('n').textContent=all.filter(x=>x[1]<=stage).length;$('nt').textContent=`of ${all.length} parts `+['built so far','built by then','built when it’s done'][stage];
+ $('tell').innerHTML=`<b>${sel[0]}</b> <span>(${['works today','next','planned'][sel[1]]})</span><br>${sel[2]}${sel[3]?` <a href="${GH}issues/${sel[3]}">See the task</a>`:''}`};
+$('stages').onclick=e=>{const b=e.target.closest('button');if(b){stage=+b.dataset.i;hero()}};
+$('stack').onclick=e=>{const b=e.target.closest('button');if(b){sel=all[b.dataset.b];hero()}};hero();
+
+$('rows').innerHTML=[['LIBNAME','Named libraries for SAS files and PostgreSQL',0],['Datasets and formats','Read directly from shared drives, without changing the originals',0],['User permissions','Teams and roles from your sign-in system',0],['Installed products','Approved packs, plus your own packages',0],['PROCs and DATA step','Python tools now, SAS-style procedures and helpers later',1],['ODS reports','PDF, Excel, Word and web reports',2],['Enterprise Guide tasks','Forms that write the Python for you',2],['Batch schedules','Scheduled and chained jobs, with alerts',2],['Existing programs','Rebuilt in Python, then compared with SAS',2]].map(([a,b,t])=>`<div class="row"><b>${a}</b><svg viewBox="0 0 44 16" aria-hidden="true"><path d="M0 8h34" stroke="currentColor" stroke-width="3"/><path d="M32 1l11 7-11 7z" fill="currentColor"/></svg><span>${b}</span><span class="tag t${t}">${['Works today','Partly','Planned'][t]}</span></div>`).join('');
+
+const D=['Fraud team tables','Fraud team SAS files','Credit team tables','Credit team SAS files'];
+const P=[['Ana','Fraud team, member','A Fraud workspace','She can read and save.',['Read and save','Read',0,0]],['Fay','Fraud team, reader','A Fraud workspace','She can read, but not save.',['Read','Read',0,0]],['Ben','Credit team, member','A Credit workspace','He can read and save.',[0,0,'Read and save','Read']],['Cam','Fraud and Credit, member',['A Fraud workspace','A Credit workspace'],'He can use both teams, one workspace at a time, so their data never mixes.',[['Read and save','Read','Switch to Credit','Switch to Credit'],['Switch to Fraud','Switch to Fraud','Read and save','Read']]],['Dee','No team','Nothing','Without a team, she can’t get in.',[0,0,0,0]]];let w=0,team=0;
+$('who').innerHTML=P.map((p,i)=>`<button data-i="${i}">${p[0]}</button>`).join('');
+$('doors').innerHTML=D.map(d=>`<div class="door"><svg viewBox="0 0 40 52" aria-hidden="true"><rect x="3" y="2" width="34" height="48" fill="none" stroke="currentColor" stroke-width="3"/><rect class="leaf" x="6" y="5" width="28" height="42"/></svg><b>${d}</b><em></em></div>`).join('');
+const gate=()=>{const p=P[w],two=Array.isArray(p[2]),doors=two?p[4][team]:p[4];$('who').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===w));
+ $('claim').innerHTML=`<b>${p[0]}</b><span>${p[1]}</span>`;
+ $('sess').innerHTML=(two?`<div class="pick" role="group" aria-label="Choose a workspace">${['Fraud','Credit'].map((t,i)=>`<button id="ws${i}" data-t="${i}" aria-pressed="${i===team}">${t}</button>`).join('')}</div>`:'')+`<b>${two?p[2][team]:p[2]}</b><span>${p[3]}</span>`;
+ [...$('doors').children].forEach((d,i)=>{const open=/^Read/.test(doors[i]);d.classList.toggle('open',open);d.classList.toggle('other',!!doors[i]&&!open);d.lastChild.textContent=doors[i]||'Closed'})};
+$('sess').onclick=e=>{const b=e.target.closest('button');if(b){team=+b.dataset.t;gate();$('ws'+team).focus()}};
+$('who').onclick=e=>{const b=e.target.closest('button');if(b){w=+b.dataset.i;team=0;gate()}};gate();
+
+$('steps').innerHTML=[['Take stock','Scan your SAS programs to see what they use, and which are easy or hard to move.'],['Rebuild','Convert one program that matters, with the person who knows it best.'],['Compare','Run both versions on the same data and explain every difference in writing.'],['Switch','Retire the SAS version, then use what you learned on the next one.']].map(([h,t],i)=>`<div><svg viewBox="0 0 200 74" preserveAspectRatio="none" aria-hidden="true"><path d="M0 ${60-i*15}H200" stroke="var(--ink)" stroke-width="3" vector-effect="non-scaling-stroke"/><path d="M0 ${60-i*15}H200V74H0z" fill="${['#f8edcb','#f3e0ac','#efd693','#ebcb7c'][i]}"/></svg><h3>${h}</h3><p>${t}</p></div>`).join('');
+
+$('roads').innerHTML=[['Foundation','Team access, SAS files, PostgreSQL and package control','Built locally',0,5],['Replace one SAS program','Scan, rebuild and compare one real program','Next',1,6],['Secure on a cluster','OpenShift, encrypted traffic and an outside review','Next',1,1],['Analysis and reports','SAS-style procedures, finished reports and forms','Planned',2,7],['Production jobs','Schedules, alerts, reviewed releases and result history','Planned',2,8],['Company-wide use','Data catalog, audit records, admin page and backups','Planned',2,9]].map(([a,b,c,k,m])=>`<a class="r${k}" href="${GH}milestone/${m}"><b>${a}</b><span>${b}</span><em>${c}</em></a>`).join('');
+}
+</script>
+</body>
+</html>

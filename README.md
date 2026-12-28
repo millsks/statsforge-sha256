@@ -45,6 +45,7 @@ To see access being removed, edit `.dev/users.json` while a session is running, 
 
 ## Documentation
 
+- [Meet Statsforge](docs/infographics/README.md): a visual overview for people new to the project
 - [Architecture](docs/architecture/README.md): how it works and why
 - [Decision log](docs/decisions/README.md): what is settled and what is open
 - [Development](docs/guides/development.md): local commands, problems and Windows

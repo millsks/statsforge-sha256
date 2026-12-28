@@ -5,12 +5,13 @@
 | [`architecture/`](architecture/README.md) | How Statsforge is designed and why | [Architecture](architecture/README.md) |
 | [`decisions/`](decisions/README.md) | What has been decided, what is proposed and what is still open | [Decision log](decisions/README.md) |
 | [`guides/`](guides/) | How to do one task | [Development](guides/development.md), [Processes and ports](guides/processes-and-ports.md), [Entitlements](guides/entitlements.md), [Database](guides/database.md), [Packs](guides/packs.md), [Projects](guides/projects.md), [Package sources](guides/package-sources.md) |
+| [`infographics/`](infographics/README.md) | Visual pages for people new to Statsforge | [Meet Statsforge](infographics/README.md) |
 
 To run Statsforge on your own machine, see the [main README](../README.md).
 
 ## Adding to the docs
 
-- Write in Markdown, so pages can be read on GitHub. Draw diagrams with Mermaid.
+- Write in Markdown, so pages can be read on GitHub. Only infographics are HTML. Draw diagrams with Mermaid.
 - Put a page in the folder that matches its purpose, and add it to the table above.
 - Update the docs in the same pull request as the change they describe.
 - When a decision is made or reversed, update the decision log and the architecture together.
