@@ -20,6 +20,7 @@ from urllib.parse import unquote, urldefrag, urljoin, urlsplit
 import aiohttp
 from statsforge_hub.settings import PACKAGES_PORT, Source, load_settings
 from tornado import web
+from yarl import URL
 
 from .access import AccessDenied, HubClient
 
@@ -203,10 +204,14 @@ class Packages(web.RequestHandler):
         headers["Accept-Encoding"] = "identity"
         if index:
             headers = {"Accept": f"{JSON_INDEX}, text/html;q=0.5", "Accept-Encoding": "identity"}
+        # Asks Artifactory to send files itself, so the gateway needs no access to its cloud storage.
+        headers["X-JFrog-Download-Redirect-To"] = "None"
         method = "GET" if index else self.request.method
         for _ in range(6):
             sent = headers | ({"Authorization": credential} if credential else {})
-            async with self.client.request(method, target, headers=sent, allow_redirects=False) as answer:
+            # Storage services sign the exact address, so it has to be sent without being re-encoded.
+            address = URL(target, encoded=True)
+            async with self.client.request(method, address, headers=sent, allow_redirects=False) as answer:
                 if answer.status in (301, 302, 303, 307, 308) and "Location" in answer.headers:
                     # Repositories often keep files in a storage service. The credential must not follow.
                     target, credential = follow(target, answer.headers["Location"], credential)
@@ -215,6 +220,9 @@ class Packages(web.RequestHandler):
         raise SourceError(502, f"The source {source.name!r} redirected too many times.")
 
     async def pass_on(self, source, target, answer, index):
+        if answer.status in (401, 403):
+            # The address without its query, which can hold a signature.
+            log.warning("The %r source answered %s for %s", source.name, answer.status, target.partition("?")[0])
         if answer.status == 401:
             if source.sign_in == "personal":
                 raise SourceError(403, f"The source {source.name!r} didn't accept your token. Save a new one.")

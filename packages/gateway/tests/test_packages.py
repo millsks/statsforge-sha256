@@ -40,6 +40,12 @@ kind = "conda"
 url = "{upstream}/conda/licensed"
 sign_in = "personal"
 
+[package_sources.artifactory]
+kind = "pypi"
+url = "{upstream}/artifactory/api/pypi/python/simple"
+sign_in = "shared"
+username = "robot"
+
 [package_sources.python]
 kind = "pypi"
 url = "{upstream}/pypi/python/simple"
@@ -70,8 +76,18 @@ class Upstream(web.RequestHandler):
 
     def get(self, path):
         self.seen.append((path, self.request.headers.get("Authorization")))
+        assert self.request.headers["X-JFrog-Download-Redirect-To"] == "None"
         if path == "conda/internal/noarch/moved.conda":
             return self.redirect(f"{self.storage}/shared/moved.conda")
+        if path == "conda/internal/noarch/signed.conda":
+            return self.redirect("/storage/a%2Bb?signature=x%2Fy%252Bz%3D&name=a+b")
+        if path.startswith("storage/"):
+            return self.finish(self.request.uri)
+        if path == "artifactory/api/pypi/python/simple/torch/":
+            # Artifactory's layout: links are relative to the repository, and + is encoded.
+            self.set_header("Content-Type", "text/html")
+            link = "../../packages/packages/ab/cd/torch-2.2.2%2Bcpu-cp314-none-any.whl#sha256=abc"
+            return self.finish(f'<a href="{link}" rel="internal">torch-2.2.2+cpu-cp314-none-any.whl</a><br/>')
         if path == "conda/internal/noarch/refused.conda":
             raise web.HTTPError(401)
         if path == "pypi/python/simple/demo/":
@@ -106,7 +122,7 @@ async def running(folder):
     settings = settings_file(folder, SOURCES.format(upstream=upstream, storage=storage))
     secrets = folder / "secrets"
     secrets.mkdir()
-    for name in ("internal", "fraud-only", "python"):
+    for name in ("internal", "fraud-only", "python", "artifactory"):
         (secrets / name).write_text(f"{name}-secret\n")
     async with make_client() as client, aiohttp.ClientSession(trust_env=False) as browser:
         apps = [
@@ -233,6 +249,32 @@ def test_redirects_never_carry_the_credential_elsewhere(tmp_path, monkeypatch):
         status, message = await get("/conda/internal/noarch/refused.conda")
         assert status == 502
         assert "Tell an administrator" in message
+
+    check(tmp_path, scenario)
+
+
+def test_signed_addresses_are_not_changed(tmp_path, monkeypatch):
+    """Storage services check a signature over the exact address, so re-encoding any of it breaks downloads."""
+    monkeypatch.setenv("NO_PROXY", "127.0.0.1")
+
+    async def scenario(get):
+        answer = await get("/conda/internal/noarch/signed.conda")
+        assert answer == (200, "/storage/a%2Bb?signature=x%2Fy%252Bz%3D&name=a+b")
+
+    check(tmp_path, scenario)
+
+
+def test_artifactory_python_repository(tmp_path, monkeypatch):
+    monkeypatch.setenv("NO_PROXY", "127.0.0.1")
+
+    async def scenario(get):
+        page = (await get("/pypi/artifactory/simple/torch/"))[1]
+        path = "/pypi/artifactory/files/-/packages/packages/ab/cd/torch-2.2.2%2Bcpu-cp314-none-any.whl"
+        assert f'href="http://gateway:8083{path}#sha256=abc"' in page
+        get.seen.clear()
+        assert (await get(path))[0] == 200
+        found = "artifactory/api/pypi/python/packages/packages/ab/cd/torch-2.2.2+cpu-cp314-none-any.whl"
+        assert get.seen == [(found, basic("robot", "artifactory-secret"))]
 
     check(tmp_path, scenario)
 
