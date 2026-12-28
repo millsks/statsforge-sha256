@@ -5,7 +5,7 @@ license = "Apache-2.0"
 license-file = "LICENSE"
 description = "An open-source, multi-tenant Python analytics platform for teams moving off SAS"
 channels = ["conda-forge"]
-platforms = ["linux-64", "linux-aarch64", { name = "mac", subdir = "osx-arm64", macos = "14.0" }]
+platforms = ["linux-64", "linux-aarch64", { name = "mac", subdir = "osx-arm64", macos = "14.0" }, "win-64"]
 requires-pixi = ">=0.87,<0.88"
 
 # --- Python versions -------------------------------------------------------
@@ -19,6 +19,10 @@ python = "3.15.*"
 
 # --- Hub -------------------------------------------------------------------
 
+# JupyterHub doesn't run on Windows, so neither do environments with this feature.
+[feature.hub]
+platforms = ["linux-64", "linux-aarch64", "mac"]
+
 [feature.hub.dependencies]
 jupyterhub = "6.*"
 oauthenticator = "17.*"
@@ -30,7 +34,7 @@ statsforge-hub = { path = "packages/hub", editable = true }
 statsforge-spawners = { path = "packages/spawners", editable = true }
 
 # --- Data gateway -----------------------------------------------------------
-# Separate from the hub, so the hub never needs the team database's credential.
+# Runs as its own process, so the hub never needs the team database's credential.
 
 [feature.gateway.dependencies]
 psycopg = "3.*"
@@ -93,8 +97,10 @@ postgresql = "17.*"
 
 [environments]
 default = { features = ["py314", "hub", "gateway", "session", "dev"] }
-hub = { features = ["py314", "hub"] }
-gateway = { features = ["py314", "gateway"] }
+# Everything except the hub, for working on Windows without WSL.
+windows = { features = ["py314", "gateway", "session", "dev"] }
+# What the application image contains: the hub, its proxy and the data gateway.
+app = { features = ["py314", "hub", "gateway"] }
 data-science = { features = ["py314", "session", "data-science"] }
 data-engineering = { features = ["py314", "session", "data-engineering"] }
 visualization = { features = ["py314", "session", "visualization"] }

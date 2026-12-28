@@ -8,7 +8,7 @@ from pathlib import Path
 import tomlkit
 
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-RESERVED = {"default", "hub", "gateway", "postgres17", "session", "dev", "py314", "py315"}
+RESERVED = {"default", "app", "hub", "gateway", "windows", "postgres17", "session", "dev", "py314", "py315"}
 
 
 class ProjectError(Exception):

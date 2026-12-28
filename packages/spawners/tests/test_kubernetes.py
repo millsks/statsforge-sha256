@@ -3,6 +3,10 @@ import dataclasses
 import json
 from types import SimpleNamespace
 
+import pytest
+
+pytest.importorskip("kubespawner", reason="the spawners don't run on Windows")
+
 from statsforge_hub.launch import Launch
 from statsforge_hub.settings import Pack, Team
 from statsforge_spawners.kubernetes import TeamKubeSpawner, pod_settings
@@ -49,8 +53,8 @@ def test_database_libraries_go_through_the_gateway():
     launch = make()
     database = {"kind": "postgres", "schema": "fraud"}
     launch = dataclasses.replace(launch, team=dataclasses.replace(launch.team, libraries={"warehouse": database}))
-    settings = pod_settings(launch, {}, "http://statsforge-data:8082")
-    assert settings["environment"]["STATSFORGE_DATA_URL"] == "http://statsforge-data:8082"
+    settings = pod_settings(launch, {}, "http://statsforge:8082")
+    assert settings["environment"]["STATSFORGE_DATA_URL"] == "http://statsforge:8082"
     assert len(settings["volumes"]) == 2
 
 

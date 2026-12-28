@@ -4,9 +4,7 @@ kind: Kustomization
 namespace: statsforge
 resources:
   - rbac.yaml
-  - hub.yaml
-  - proxy.yaml
-  - data-gateway.yaml
+  - app.yaml
   - network-policies.yaml
 configMapGenerator:
   - name: statsforge-settings

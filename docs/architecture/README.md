@@ -186,7 +186,7 @@ DuckDB is an optional tool for SQL inside a session, on data the team was allowe
 
 One repository and one Pixi lockfile define every environment. A software pack is a Pixi environment plus a small manifest, and administrators allow packs per organization. The **foundry** creates and builds packs. See [Packs](../guides/packs.md).
 
-- **Python 3.15:** the hub, the gateway and each pack have separate environments, so each can upgrade on its own. CI tests 3.15 alongside 3.14.
+- **Python 3.15:** the application and each pack have separate environments, so each can upgrade on its own. CI tests 3.15 alongside 3.14.
 - **Pixi preview features:** local packages install as editable path dependencies, which avoids the `pixi-build` preview feature. The repository pins its Pixi version.
 
 ## Deployment
@@ -196,7 +196,7 @@ Only the spawner and the service definitions differ between targets.
 | Concern | Kubernetes or OpenShift | Bare metal (not built yet) |
 | --- | --- | --- |
 | Sessions | KubeSpawner | SystemdSpawner |
-| Delivery | OCI images built from the lockfile | `pixi install` from the same lockfile |
+| Delivery | UBI 9 images built from the lockfile | `pixi install` from the same lockfile |
 | Services | Plain manifests with Kustomize | systemd units |
 | Isolation | Labels, NetworkPolicies, volumes | Linux users and cgroups (weaker) |
 | Database | Managed PostgreSQL 17 | PostgreSQL 17 |
@@ -204,6 +204,22 @@ Only the spawner and the service definitions differ between targets.
 - **Permissions:** the installer needs rights in its own namespace only. Volumes for existing shared drives are the exception, because PersistentVolumes belong to the cluster.
 - **OpenShift user IDs:** images must run under the arbitrary IDs OpenShift assigns, so file access depends on group permissions.
 - **No Helm:** the project's own command line will handle installation, upgrades and configuration.
+
+### One image, one Deployment
+
+The application is one image and one Kubernetes Deployment. Its pod runs three containers from that image:
+
+| Container | Holds |
+| --- | --- |
+| Proxy | The route token |
+| Hub | IdP and app schema credentials, and the Kubernetes token |
+| Data gateway | The two database roles for team data |
+
+Separate containers let each part hold only its own secrets, and a gateway problem restarts the gateway without taking sign-in down. The Deployment has one replica, because JupyterHub supports a single hub. Upgrading it briefly interrupts access, while sessions keep running.
+
+**Sessions are always separate pods.** The hub starts one for each session, so teams stay isolated and each session has its own limits. They use a pack image, which keeps the application image small and lets packs change on their own.
+
+Images use UBI 9 for the operating system only. Python and every package come from `pixi.lock`. CI starts each image with an unknown user ID and a read-only filesystem, as OpenShift would.
 
 ## Risks
 

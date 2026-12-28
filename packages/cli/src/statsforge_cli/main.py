@@ -86,6 +86,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         root = project.find_root()
+        if args.command == "dev" and sys.platform == "win32":
+            raise project.ProjectError("The hub doesn't run on Windows. Use WSL 2; see docs/guides/development.md.")
         if args.command == "dev":
             return asyncio.run(_dev(root))
         if args.command == "foundry" and args.action == "new":

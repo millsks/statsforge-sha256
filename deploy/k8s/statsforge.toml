@@ -23,7 +23,7 @@ home_storage_class = "shared-files"  # must support ReadWriteMany
 home_size = "10Gi"
 
 [data]
-url = "http://statsforge-data:8082"
+url = "http://statsforge:8082"
 listen = "0.0.0.0"
 
 [platform]

@@ -19,8 +19,8 @@ FRAUD, CREDIT = "retail-banking/fraud-analytics", "commercial-banking/credit-ris
 PACK = "data-science"
 
 pytestmark = pytest.mark.skipif(
-    not (ROOT / ".pixi/envs" / PACK / "bin/jupyterhub-singleuser").exists(),
-    reason=f"needs `pixi install -e {PACK}`",
+    sys.platform == "win32" or not (ROOT / ".pixi/envs" / PACK / "bin/jupyterhub-singleuser").exists(),
+    reason=f"needs Linux or macOS, and `pixi install -e {PACK}`",
 )
 
 
