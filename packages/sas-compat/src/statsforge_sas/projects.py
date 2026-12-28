@@ -8,7 +8,19 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from .sources import ProjectError, needs_token, settings, write_credentials
+
 BASICS = ("ipykernel", "pandas", "pyarrow", "pyreadstat", "requests")
+# Pixi needs to know which conda packages also satisfy Python requirements, or it installs them twice. It looks
+# this up online for conda-forge only, so projects say that names match, apart from these.
+OTHER_NAMES = {
+    "matplotlib-base": "matplotlib",
+    "msgpack-python": "msgpack",
+    "python-duckdb": "duckdb",
+    "python-tzdata": "tzdata",
+    "pytorch": "torch",
+    "tzdata": False,
+}
 KERNEL = {"display_name": "Python (Pixi)", "language": "python", "name": "pixi-kernel-python3"}
 NOTEBOOK = [
     (
@@ -24,10 +36,6 @@ NOTEBOOK = [
 ]
 
 
-class ProjectError(Exception):
-    """A project couldn't be made. The message says why."""
-
-
 def _pixi(folder: Path, *arguments):
     # Whatever Pixi environment started this process must not be mistaken for the new project.
     environment = {name: value for name, value in os.environ.items() if not name.startswith(("PIXI_PROJECT", "CONDA_"))}
@@ -38,14 +46,27 @@ def _pixi(folder: Path, *arguments):
         raise ProjectError(f"Pixi couldn't finish `pixi {' '.join(arguments)}`:\n{done.stdout.strip()}")
 
 
-def _manifest(name: str, options: dict) -> str:
+def _manifest(name: str, options: dict, sources) -> str:
     system = {"Darwin": "osx", "Windows": "win"}.get(platform.system(), "linux")
     machine = {"arm64": "arm64" if system == "osx" else "aarch64", "aarch64": "aarch64"}.get(platform.machine(), "64")
     python = ".".join(platform.python_version_tuple()[:2])
-    lines = ["[workspace]", f"name = {json.dumps(name)}", f"channels = {json.dumps(options['channels'])}"]
+    added = {"conda": [], "pypi": []}
+    for source in sources:
+        added[options["sources"][source]["kind"]].append(options["sources"][source]["address"])
+    channels = [*added["conda"], *(channel for channel in options["channels"] if channel not in added["conda"])]
+    lines = ["[workspace]", f"name = {json.dumps(name)}", f"channels = {json.dumps(channels)}"]
     lines += [f'platforms = ["{system}-{machine}"]', "", "[dependencies]", f'python = "{python}.*"']
     lines += [f'{package} = "*"' for package in BASICS]
-    lines += ["", "[pypi-options]", f"index-url = {json.dumps(options['pypi_index'])}", "", "[pypi-dependencies]"]
+    names = ", ".join(f"{name} = {json.dumps(other)}" for name, other in OTHER_NAMES.items())
+    behind = [address for address in channels if options.get("gateway") and address.startswith(options["gateway"])]
+    if behind:
+        lines += ["", "# Conda packages that also satisfy Python requirements", "[workspace.conda-pypi-map]"]
+    for address in behind:
+        rule = f'mapping-mode = "replace", same-name-heuristic = true, mapping = {{ {names} }}'
+        lines.append(f"{json.dumps(address)} = {{ {rule} }}")
+    lines += ["", "[pypi-options]", f"index-url = {json.dumps(options['pypi_index'])}"]
+    lines += [f"extra-index-urls = {json.dumps(added['pypi'])}"] if added["pypi"] else []
+    lines += ["", "[pypi-dependencies]"]
     source = Path(__file__).parents[2]
     if (source / "pyproject.toml").exists():
         lines += ["# The installed copy, so it always matches the data gateway.", "[pypi-dependencies.statsforge-sas]"]
@@ -62,20 +83,24 @@ def _notebook(name: str) -> str:
     return json.dumps(notebook, indent=1)
 
 
-def new_project(name: str, packages=(), pypi=(), shared: bool = False) -> Path:
+def new_project(name: str, packages=(), pypi=(), sources=(), shared: bool = False) -> Path:
     """Make a Pixi project with its own packages, and a notebook that runs in it.
 
     >>> new_project("churn", packages=["polars"], pypi=["cowsay"])
 
-    It goes in the `projects` folder of your home, or of your team's folder with `shared=True`.
+    `sources` adds package sources from `package_sources()`. Their packages are preferred over the usual ones.
+    The project goes in the `projects` folder of your home, or of your team's folder with `shared=True`.
     """
-    options = json.loads(os.environ.get("STATSFORGE_PROJECTS", "null"))
-    if not options:
-        raise ProjectError("Your organization has turned off projects. Ask an administrator for a pack instead.")
+    options = settings()
     if not re.fullmatch(r"[a-z0-9]([a-z0-9_-]{0,62}[a-z0-9])?", name):
         raise ProjectError("Use lowercase letters, numbers and dashes in the name, such as churn-model.")
-    if isinstance(packages, str) or isinstance(pypi, str):
-        raise ProjectError('Give packages as a list, such as ["polars"].')
+    if any(isinstance(item, str) for item in (packages, pypi, sources)):
+        raise ProjectError('Give packages and sources as lists, such as ["polars"].')
+    for source in sources:
+        if source not in options.get("sources", {}):
+            raise ProjectError(f"No package source {source!r} for this team. See package_sources().")
+        if needs_token(source):
+            raise ProjectError(f"Save your token first, with save_token({source!r}).")
     if any(str(item).startswith("-") for item in (*packages, *pypi)):
         raise ProjectError("A package name can't start with a dash.")
 
@@ -89,9 +114,10 @@ def new_project(name: str, packages=(), pypi=(), shared: bool = False) -> Path:
     except OSError as error:
         raise ProjectError(f"{folder} can't be created: {error.strerror}.") from None
     try:
-        (folder / "pixi.toml").write_text(_manifest(name, options))
+        (folder / "pixi.toml").write_text(_manifest(name, options, sources))
         (folder / "start.ipynb").write_text(_notebook(name))
         (folder / ".gitignore").write_text(".pixi\n")
+        write_credentials()
         print("Installing. The first project can take a few minutes.")
         if packages:
             _pixi(folder, "add", "--no-install", *packages)

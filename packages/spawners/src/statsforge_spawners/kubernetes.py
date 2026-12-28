@@ -69,6 +69,8 @@ def pod_settings(launch, options: dict, data_url: str = "", projects: dict | Non
             "STATSFORGE_PROJECTS": json.dumps(projects).replace("{", "{{").replace("}", "}}"),
             # Local disk, so downloads don't fill the home folder.
             "PIXI_CACHE_DIR": "/tmp/pixi-cache",  # noqa: S108
+            # Holds this session's own token, so it stays in the pod.
+            "RATTLER_AUTH_FILE": "/tmp/statsforge/pixi.json",  # noqa: S108
         },
         "extra_container_config": {"envFrom": [{"secretRef": {"name": f"team-{launch.team_slug}", "optional": True}}]},
         "service_account": None,

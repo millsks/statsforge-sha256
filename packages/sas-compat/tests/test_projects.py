@@ -1,10 +1,22 @@
+import base64
 import json
+import os
 import tomllib
 
 import pytest
-from statsforge_sas import ProjectError, new_project, projects
+from statsforge_sas import ProjectError, new_project, package_sources, projects, remove_token, save_token, sources
 
-OPTIONS = {"channels": ["https://conda.example.com/internal"], "pypi_index": "https://pypi.example.com/simple"}
+GATEWAY = "http://gateway:8083"
+OPTIONS = {
+    "channels": [f"{GATEWAY}/conda/internal"],
+    "pypi_index": f"{GATEWAY}/pypi/python/simple",
+    "gateway": GATEWAY,
+    "sources": {
+        "internal": {"kind": "conda", "address": f"{GATEWAY}/conda/internal", "personal": False},
+        "licensed": {"kind": "conda", "address": f"{GATEWAY}/conda/licensed", "personal": True},
+        "models": {"kind": "pypi", "address": f"{GATEWAY}/pypi/models/simple", "personal": False},
+    },
+}
 
 
 @pytest.fixture
@@ -14,6 +26,8 @@ def home(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("USERPROFILE", str(tmp_path / "home"))
     monkeypatch.setenv("STATSFORGE_PROJECTS", json.dumps(OPTIONS))
+    monkeypatch.setenv("RATTLER_AUTH_FILE", str(tmp_path / "run" / "pixi.json"))
+    monkeypatch.setenv("JUPYTERHUB_API_TOKEN", "session-token")
     return tmp_path / "home"
 
 
@@ -30,6 +44,7 @@ def test_a_project_uses_the_approved_sources(home, commands):
     assert folder == home / "projects" / "churn"
     assert manifest["workspace"]["channels"] == OPTIONS["channels"]
     assert manifest["pypi-options"]["index-url"] == OPTIONS["pypi_index"]
+    assert manifest["workspace"]["conda-pypi-map"][OPTIONS["channels"][0]]["same-name-heuristic"] is True
     assert "ipykernel" in manifest["dependencies"]
     assert manifest["pypi-dependencies"]["statsforge-sas"]["editable"] is True
     assert json.loads((folder / "start.ipynb").read_text())["metadata"]["kernelspec"]["name"] == "pixi-kernel-python3"
@@ -73,3 +88,38 @@ def test_projects_can_be_turned_off(home, commands, monkeypatch):
     monkeypatch.setenv("STATSFORGE_PROJECTS", "null")
     with pytest.raises(ProjectError, match="turned off"):
         new_project("churn")
+
+
+def test_extra_sources_come_first(home, commands, monkeypatch):
+    with pytest.raises(ProjectError, match="Save your token first"):
+        new_project("churn", sources=["licensed"])
+    monkeypatch.setattr(sources.getpass, "getpass", lambda prompt: "secret")
+    save_token("licensed")
+    manifest = tomllib.loads((new_project("churn", sources=["licensed", "models"]) / "pixi.toml").read_text())
+    assert manifest["workspace"]["channels"] == [f"{GATEWAY}/conda/licensed", f"{GATEWAY}/conda/internal"]
+    assert manifest["pypi-options"]["extra-index-urls"] == [f"{GATEWAY}/pypi/models/simple"]
+    with pytest.raises(ProjectError, match="No package source 'other'"):
+        new_project("next", sources=["other"])
+
+
+def test_personal_tokens(home, monkeypatch):
+    def pixi():
+        entry = json.loads((home.parent / "run" / "pixi.json").read_text())["gateway"]["BasicHTTP"]
+        password = entry["password"]
+        return entry["username"], json.loads(base64.urlsafe_b64decode(password)) if password else {}
+
+    monkeypatch.setattr(sources.getpass, "getpass", lambda prompt: " secret \n")
+    save_token("licensed", username="ana")
+    assert pixi() == ("session-token", {"licensed": {"token": "secret", "username": "ana"}})
+    assert dict(package_sources()[["source", "token"]].values) == {
+        "internal": "not needed",
+        "licensed": "saved",
+        "models": "not needed",
+    }
+    if os.name != "nt":
+        for file in (home / ".config" / "statsforge" / "tokens.json", home.parent / "run" / "pixi.json"):
+            assert file.stat().st_mode & 0o077 == 0
+    with pytest.raises(ProjectError, match="doesn't need"):
+        save_token("internal")
+    remove_token("licensed")
+    assert pixi() == ("session-token", {})

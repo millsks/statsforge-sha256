@@ -50,17 +50,35 @@ To recreate a project somewhere else, copy the folder without `.pixi`. The lock 
 
 Ask an administrator for a [pack](packs.md) when many people need the same packages. A project takes about 800 MB, because each one has its own Python and pandas.
 
-## For administrators
+## Use another package source
 
-Set where new projects get packages in `statsforge.toml`:
+Your team may have sources beyond the usual ones. To see them:
 
-```toml
-[projects]
-channels = ["https://conda.example.com/conda-forge"]
-pypi_index = "https://pypi.example.com/simple"
+```python
+from statsforge_sas import package_sources, save_token
+
+package_sources()
 ```
 
-The defaults are conda-forge and PyPI. PyPI access is needed even for projects with only conda packages, because installing the Statsforge library downloads its build tool.
+If the `token` column says `needed`, get a token from that repository, then save it once. You type it into a prompt, so it doesn't end up in the notebook:
+
+```python
+save_token("licensed", username="ana")
+```
+
+Leave out `username` if the repository uses only a token. `remove_token("licensed")` forgets it.
+
+Then name the source when you make a project:
+
+```python
+new_project("churn", packages=["special-solver"], sources=["licensed"])
+```
+
+To add a source to a project you already have, copy its address from `package_sources()` into `channels` in `pixi.toml`, or into `extra-index-urls` for a Python index.
+
+## For administrators
+
+[Package sources](package-sources.md) covers private channels, passwords and which teams can use them.
 
 | To | Set |
 | --- | --- |
@@ -69,7 +87,7 @@ The defaults are conda-forge and PyPI. PyPI access is needed even for projects w
 
 Know the limits:
 
-- **These settings don't block other sources.** People can edit their own project files. Only network rules can stop that, and [issue 34](https://github.com/millsks/statsforge/issues/34) tracks them. Turning projects off hides the kernel and stops `new_project`, but someone determined can still run Pixi.
-- **Channels that need a sign-in aren't supported yet.** Addresses can't contain a password or token, because everyone can read them.
+- **Settings alone don't block other sources.** People can edit their own project files. Only network rules can stop that, and [issue 34](https://github.com/millsks/statsforge/issues/34) tracks them. Turning projects off hides the kernel and stops `new_project`, but someone determined can still run Pixi.
+- **Pixi shows only an error number** when a source refuses a request. 403 usually means a missing or expired token, and 404 a source your team can't use.
 - **Not tried on a cluster.** Projects hold tens of thousands of small files, which may be slow on network storage.
 - **Python 3.14 or later is required**, because the Statsforge library needs it.

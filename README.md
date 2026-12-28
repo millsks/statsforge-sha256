@@ -52,6 +52,7 @@ To see access being removed, edit `.dev/users.json` while a session is running, 
 - [Processes and ports](docs/guides/processes-and-ports.md): what runs, what it listens on and who connects
 - [Database](docs/guides/database.md): schemas, roles and grants
 - [Projects](docs/guides/projects.md): add packages for yourself or your team
+- [Package sources](docs/guides/package-sources.md): private channels, passwords and who can use them
 - [Packs](docs/guides/packs.md): make your own
 
 ## Layout
@@ -59,7 +60,7 @@ To see access being removed, edit `.dev/users.json` while a session is running, 
 | Folder | Contents |
 | --- | --- |
 | `packages/hub` | Claims, settings, launch rules and JupyterHub configuration |
-| `packages/gateway` | The data gateway, the only part that can sign in to the team database |
+| `packages/gateway` | The data gateway and the package gateway, the only parts that can sign in to the team database and private package sources |
 | `packages/spawners` | How a session starts, locally and on Kubernetes |
 | `packages/sas-compat` | Named libraries and SAS file reading |
 | `packages/cli` | The `statsforge` command and the test IdP |

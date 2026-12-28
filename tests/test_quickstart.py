@@ -74,6 +74,7 @@ def test_people_can_add_packages_in_their_own_project():
     assert {"python3", "pixi-kernel-python3"} <= set(kernels)
 
     environment = steps.session_environment(ROOT, "ana", FRAUD)
+    assert "8083/conda/conda-forge" in environment["STATSFORGE_PROJECTS"]
     folder = Path(environment["HOME"]) / "projects" / "trial"
     shutil.rmtree(folder.parent, ignore_errors=True)  # left by an earlier run
     python = Path(environment["PATH"].split(":")[0]) / "python"
@@ -81,6 +82,11 @@ def test_people_can_add_packages_in_their_own_project():
     assert made.returncode == 0, made.stderr[-3000:]
     assert "Refused: True" in made.stdout
     assert not (folder.parent / "broken").exists()
+
+    # Conda packages aren't installed a second time from PyPI, and everything came through the gateway.
+    locked = [line.split()[-1] for line in (folder / "pixi.lock").read_text().splitlines() if "- pypi: http" in line]
+    assert {address.rpartition("/")[2].partition("-")[0] for address in locked} == {"cowsay"}
+    assert all(address.startswith("http://127.0.0.1:8083/pypi/pypi/files/") for address in locked)
 
     # A second copy of the project, as a teammate would make from the same lock file.
     teammate = folder.with_name("copy")
