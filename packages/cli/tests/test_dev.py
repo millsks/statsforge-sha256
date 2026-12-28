@@ -4,12 +4,11 @@ import sys
 from pathlib import Path
 
 import pytest
+from statsforge_cli import dev, main
+from statsforge_cli.localdb import READER, WRITER, LocalDatabase
+from statsforge_cli.project import ProjectError
 
-pytest.importorskip("jupyterhub", reason="the hub doesn't run on Windows")
-
-from statsforge_cli import dev, main  # noqa: E402
-from statsforge_cli.localdb import READER, WRITER, LocalDatabase  # noqa: E402
-from statsforge_cli.project import ProjectError  # noqa: E402
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="these commands don't run on Windows")
 
 ROOT = Path(__file__).parents[3]
 
@@ -75,6 +74,5 @@ def test_reset_asks_first(copy, monkeypatch, capsys):
     assert not (copy / ".dev").exists()
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="needs signals")
 def test_stop_with_nothing_running(copy):
     assert dev.stop(copy) is False
